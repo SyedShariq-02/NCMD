@@ -37,7 +37,9 @@ def create_db_and_seed() -> None:
         Organization,
         OrganizationMember,
         Project,
+        RefreshToken,
         RegisteredModel,
+        RevokedAccessToken,
         TrainingRun,
         User,
     )

@@ -5,7 +5,13 @@ from app.models.deployment import Deployment
 from app.models.evaluation import Evaluation, RegisteredModel
 from app.models.project import Project
 from app.models.training import TrainingRun
-from app.models.user import Organization, OrganizationMember, User
+from app.models.user import (
+    Organization,
+    OrganizationMember,
+    RefreshToken,
+    RevokedAccessToken,
+    User,
+)
 
 __all__ = [
     "Annotation",
@@ -16,7 +22,9 @@ __all__ = [
     "Organization",
     "OrganizationMember",
     "Project",
+    "RefreshToken",
     "RegisteredModel",
+    "RevokedAccessToken",
     "TrainingRun",
     "User",
 ]

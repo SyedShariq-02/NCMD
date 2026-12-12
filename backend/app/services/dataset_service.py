@@ -11,9 +11,15 @@ from app.schemas.dataset import DatasetCreate
 from app.services.project_service import get_project_or_404
 
 
-def list_project_datasets(session: Session, project_id: int) -> list[Dataset]:
+def list_project_datasets(
+    session: Session,
+    project_id: int,
+    limit: int = 50,
+    offset: int = 0,
+) -> list[Dataset]:
     get_project_or_404(session, project_id)
-    return list(session.exec(select(Dataset).where(Dataset.project_id == project_id)).all())
+    stmt = select(Dataset).where(Dataset.project_id == project_id).offset(offset).limit(limit)
+    return list(session.exec(stmt).all())
 
 
 def create_dataset(session: Session, project_id: int, payload: DatasetCreate) -> Dataset:

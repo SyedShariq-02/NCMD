@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Response, status
 
-from app.api.deps import CurrentUser, SessionDep
+from app.api.deps import CurrentUser, PaginationDep, SessionDep
 from app.models.project import Project
 from app.schemas.project import ProjectCreate, ProjectUpdate
 from app.services import project_service
@@ -13,8 +13,12 @@ router = APIRouter(prefix="/projects", tags=["projects"])
 
 
 @router.get("", response_model=list[Project])
-def list_projects(current_user: CurrentUser, session: SessionDep) -> list[Project]:
-    return project_service.list_projects(session)
+def list_projects(
+    current_user: CurrentUser,
+    session: SessionDep,
+    pagination: PaginationDep,
+) -> list[Project]:
+    return project_service.list_projects(session, limit=pagination.limit, offset=pagination.offset)
 
 
 @router.post("", response_model=Project)

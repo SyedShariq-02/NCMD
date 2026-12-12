@@ -19,8 +19,8 @@ def get_project_or_404(session: Session, project_id: int) -> Project:
     return project
 
 
-def list_projects(session: Session) -> list[Project]:
-    return list(session.exec(select(Project)).all())
+def list_projects(session: Session, limit: int = 50, offset: int = 0) -> list[Project]:
+    return list(session.exec(select(Project).offset(offset).limit(limit)).all())
 
 
 def create_project(session: Session, payload: ProjectCreate) -> Project:
@@ -52,14 +52,18 @@ def delete_project(session: Session, project_id: int) -> None:
 
 
 def get_dashboard_summary(session: Session) -> dict[str, object]:
-    projects = list_projects(session)
+    projects = list(session.exec(select(Project)).all())
     recent_projects = [serialize_model(project) for project in projects]
     total_projects = len(recent_projects)
-    active_training_runs = session.exec(select(TrainingRun)).all()
+    all_training_runs = session.exec(select(TrainingRun)).all()
+    active_training_runs = [
+        run for run in all_training_runs if run.status in {"queued", "running"}
+    ]
     storage_used_gb = round(len(session.exec(select(Dataset)).all()) * 0.1, 1)
     return {
         "total_projects": total_projects,
         "active_training_runs": len(active_training_runs),
+        "total_training_runs": len(all_training_runs),
         "storage_used_gb": storage_used_gb,
         "recent_projects": recent_projects,
     }

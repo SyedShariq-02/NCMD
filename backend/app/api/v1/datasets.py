@@ -6,7 +6,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, File, UploadFile
 
-from app.api.deps import CurrentUser, SessionDep
+from app.api.deps import CurrentUser, PaginationDep, SessionDep
 from app.models.dataset import Dataset
 from app.schemas.dataset import DatasetCreate
 from app.services import dataset_service
@@ -19,8 +19,14 @@ def list_project_datasets(
     project_id: int,
     current_user: CurrentUser,
     session: SessionDep,
+    pagination: PaginationDep,
 ) -> list[Dataset]:
-    return dataset_service.list_project_datasets(session, project_id)
+    return dataset_service.list_project_datasets(
+        session,
+        project_id,
+        limit=pagination.limit,
+        offset=pagination.offset,
+    )
 
 
 @router.post("/projects/{project_id}/datasets", response_model=Dataset)

@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from pydantic import BaseModel
+from typing import Optional
+
+from pydantic import BaseModel, Field
 
 
 class LoginPayload(BaseModel):
@@ -12,8 +14,16 @@ class LoginPayload(BaseModel):
 
 class RegisterPayload(BaseModel):
     email: str
-    name: str
-    password: str
+    name: str = Field(min_length=1, max_length=120)
+    password: str = Field(min_length=6, max_length=128)
+
+
+class RefreshPayload(BaseModel):
+    refresh_token: str
+
+
+class LogoutPayload(BaseModel):
+    refresh_token: Optional[str] = None
 
 
 class UserSummary(BaseModel):
@@ -24,5 +34,6 @@ class UserSummary(BaseModel):
 
 class TokenResponse(BaseModel):
     access_token: str
+    refresh_token: Optional[str] = None
     token_type: str
     user: dict[str, object]

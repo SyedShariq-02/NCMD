@@ -9,12 +9,17 @@ from app.schemas.deployment import DeploymentCreate
 from app.services.project_service import get_project_or_404
 
 
-def list_deployments(session: Session, project_id: int | None = None) -> list[Deployment]:
+def list_deployments(
+    session: Session,
+    project_id: int | None = None,
+    limit: int = 50,
+    offset: int = 0,
+) -> list[Deployment]:
     stmt = select(Deployment)
     if project_id is not None:
         get_project_or_404(session, project_id)
         stmt = stmt.where(Deployment.project_id == project_id)
-    return list(session.exec(stmt).all())
+    return list(session.exec(stmt.offset(offset).limit(limit)).all())
 
 
 def create_deployment(

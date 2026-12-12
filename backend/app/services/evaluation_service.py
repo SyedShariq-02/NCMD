@@ -27,13 +27,23 @@ def create_evaluation(
     return evaluation
 
 
-def list_evaluations(session: Session, project_id: int) -> list[Evaluation]:
+def list_evaluations(
+    session: Session,
+    project_id: int,
+    limit: int = 50,
+    offset: int = 0,
+) -> list[Evaluation]:
     get_project_or_404(session, project_id)
-    return list(session.exec(select(Evaluation).where(Evaluation.project_id == project_id)).all())
+    stmt = select(Evaluation).where(Evaluation.project_id == project_id).offset(offset).limit(limit)
+    return list(session.exec(stmt).all())
 
 
-def list_registered_models(session: Session) -> list[RegisteredModel]:
-    return list(session.exec(select(RegisteredModel)).all())
+def list_registered_models(
+    session: Session,
+    limit: int = 50,
+    offset: int = 0,
+) -> list[RegisteredModel]:
+    return list(session.exec(select(RegisteredModel).offset(offset).limit(limit)).all())
 
 
 def register_model(session: Session, payload: ModelRegisterCreate) -> RegisteredModel:

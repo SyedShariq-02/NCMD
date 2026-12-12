@@ -12,6 +12,7 @@ from fastapi.staticfiles import StaticFiles
 from app.api.v1.router import api_router
 from app.core.config import FRONTEND_ASSETS_DIR, FRONTEND_INDEX_FILE, settings
 from app.core.database import create_db_and_seed
+from app.core.errors import register_exception_handlers
 
 
 @asynccontextmanager
@@ -51,6 +52,7 @@ def create_app() -> FastAPI:
         return FileResponse(FRONTEND_INDEX_FILE)
 
     application.include_router(api_router, prefix=settings.api_v1_prefix)
+    register_exception_handlers(application)
     return application
 
 
