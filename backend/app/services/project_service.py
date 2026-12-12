@@ -6,12 +6,13 @@ from fastapi import HTTPException
 from sqlmodel import Session, select
 
 from app.core.database import serialize_model
-from app.models.dataset import Dataset
+from app.models.dataset import Dataset, DatasetItem
 from app.models.project import Project
 from app.models.training import TrainingRun
 from app.models.user import User
 from app.schemas.project import ProjectCreate, ProjectUpdate
 from app.services.organization_service import ensure_personal_organization, require_org_role
+from app.services.storage_service import storage
 
 
 def get_project_or_404(session: Session, project_id: int) -> Project:
@@ -112,11 +113,19 @@ def get_dashboard_summary(
     active_training_runs = [
         run for run in all_training_runs if run.status in {"queued", "running"}
     ]
-    storage_used_gb = round(datasets_count * 0.1, 1)
+    stored_bytes = sum(
+        item.size_bytes for item in session.exec(select(DatasetItem)).all()
+    )
+    storage_used_gb = (
+        round(stored_bytes / (1024**3), 4)
+        if stored_bytes > 0
+        else round(datasets_count * 0.1, 1)
+    )
     return {
         "total_projects": total_projects,
         "active_training_runs": len(active_training_runs),
         "total_training_runs": len(all_training_runs),
         "storage_used_gb": storage_used_gb,
+        "storage_used_bytes": stored_bytes,
         "recent_projects": recent_projects,
     }
