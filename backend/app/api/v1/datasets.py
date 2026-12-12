@@ -1,17 +1,29 @@
-"""Dataset management and upload endpoints."""
+"""Dataset management, upload, streaming, versioning, and import endpoints."""
 
 from __future__ import annotations
 
-from typing import Annotated
+from typing import Annotated, Optional
 
-from fastapi import APIRouter, File, UploadFile
+from fastapi import APIRouter, File, HTTPException, UploadFile
+from fastapi.responses import FileResponse
+from pydantic import BaseModel
 
 from app.api.deps import CurrentUser, PaginationDep, SessionDep
-from app.models.dataset import Dataset
+from app.models.dataset import Dataset, DatasetItem
 from app.schemas.dataset import DatasetCreate
 from app.services import dataset_service
+from app.services.storage_service import storage
 
 router = APIRouter(tags=["datasets"])
+
+
+class SplitConfigPayload(BaseModel):
+    train_ratio: float = 0.7
+    val_ratio: float = 0.2
+
+
+class SnapshotPayload(BaseModel):
+    name: Optional[str] = None
 
 
 @router.get("/projects/{project_id}/datasets", response_model=list[Dataset])
@@ -47,3 +59,88 @@ def upload_dataset(
     session: SessionDep,
 ) -> dict[str, object]:
     return dataset_service.ingest_uploaded_dataset(session, project_id, files)
+
+
+@router.post("/projects/{project_id}/datasets/import")
+def import_dataset(
+    project_id: int,
+    files: Annotated[list[UploadFile], File()],
+    current_user: CurrentUser,
+    session: SessionDep,
+    name: str = "imported-dataset",
+) -> dict[str, object]:
+    return dataset_service.ingest_uploaded_dataset(session, project_id, files, dataset_name=name)
+
+
+@router.post("/datasets/{dataset_id}/upload")
+def upload_to_dataset(
+    dataset_id: int,
+    files: Annotated[list[UploadFile], File()],
+    current_user: CurrentUser,
+    session: SessionDep,
+) -> dict[str, object]:
+    return dataset_service.upload_to_existing_dataset(session, dataset_id, files)
+
+
+@router.get("/datasets/{dataset_id}/items", response_model=list[DatasetItem])
+def list_dataset_items(
+    dataset_id: int,
+    current_user: CurrentUser,
+    session: SessionDep,
+    pagination: PaginationDep,
+    split: Optional[str] = None,
+    search: Optional[str] = None,
+) -> list[DatasetItem]:
+    return dataset_service.list_dataset_items(
+        session,
+        dataset_id,
+        split=split,
+        search=search,
+        limit=pagination.limit,
+        offset=pagination.offset,
+    )
+
+
+@router.get("/datasets/{dataset_id}/items/{item_id}/file")
+def download_dataset_item_file(
+    dataset_id: int,
+    item_id: int,
+    current_user: CurrentUser,
+    session: SessionDep,
+) -> FileResponse:
+    item = dataset_service.get_dataset_item_or_404(session, dataset_id, item_id)
+    if not item.storage_uri:
+        raise HTTPException(status_code=404, detail="Item has no stored file")
+    path = storage.resolve_local_path(item.storage_uri)
+    if not path.exists():
+        raise HTTPException(status_code=404, detail="Stored file not found on disk")
+    return FileResponse(path, media_type=item.content_type, filename=item.filename)
+
+
+@router.post("/datasets/{dataset_id}/snapshot", response_model=Dataset)
+def snapshot_dataset_version(
+    dataset_id: int,
+    current_user: CurrentUser,
+    session: SessionDep,
+    payload: Optional[SnapshotPayload] = None,
+) -> Dataset:
+    return dataset_service.create_dataset_version_snapshot(
+        session,
+        dataset_id,
+        name=payload.name if payload else None,
+    )
+
+
+@router.post("/datasets/{dataset_id}/splits")
+def update_dataset_splits(
+    dataset_id: int,
+    payload: SplitConfigPayload,
+    current_user: CurrentUser,
+    session: SessionDep,
+) -> dict[str, int]:
+    return dataset_service.rebalance_dataset_splits(
+        session,
+        dataset_id,
+        train_ratio=payload.train_ratio,
+        val_ratio=payload.val_ratio,
+    )
