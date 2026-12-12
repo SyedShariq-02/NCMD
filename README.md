@@ -60,6 +60,21 @@ Run tests:
 pytest -v
 ```
 
+Observability & health endpoints:
+
+- `GET /health`, `GET /health/live`, `GET /health/ready` — liveness & database readiness probes
+- `GET /metrics` — Prometheus text exposition metrics
+- `GET /docs` — Interactive OpenAPI / Swagger UI
+
+## Implemented Platform Capabilities
+
+- **Auth & RBAC**: Email registration/login, refresh token rotation, logout token revocation, organizations, team invites, and role-based access control.
+- **Data Pipeline**: Real filesystem/S3-ready storage, ZIP ingestion, dataset versioning, split rebalancing, Pillow integrity validation, duplicate detection, and one-click remediation.
+- **Annotation & Augmentation**: Label schemas, HTML5 Canvas bounding-box/polygon studio, auto-labeling, image augmentations (with bbox transform), and COCO/YOLO/Pascal VOC/CSV ZIP export.
+- **Training & Experiment Tracking**: Curated Model Zoo, 4-step Project Wizard, sync & async background training runner with pause/resume/stop, SSE telemetry stream, SVG loss/accuracy charts, logs, and checkpoint downloads.
+- **Evaluation, Registry & Live Inference**: Automated accuracy/precision/recall/F1/confusion matrix/FPS evaluation, side-by-side model comparison, ONNX/PyTorch export, deployment scaling/rollback, and live image inference via Bearer or `X-API-Key`.
+- **Governance & Production Ops**: Context-aware AI Assistant, workspace notifications, audit logs, rate limiting, Admin Console, Alembic migrations, Docker Compose, Kubernetes manifests, and GitHub Actions CI.
+
 ## Documentation Suite
 
 - [docs/PRD.md](docs/PRD.md) - Product requirements and scope
