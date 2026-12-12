@@ -4,14 +4,15 @@ from __future__ import annotations
 
 from typing import Annotated, Optional
 
-from fastapi import APIRouter, File, HTTPException, UploadFile
+from fastapi import APIRouter, File, HTTPException, Response, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from app.api.deps import CurrentUser, PaginationDep, SessionDep
 from app.models.dataset import Dataset, DatasetItem
 from app.schemas.dataset import DatasetCreate
-from app.services import dataset_service, validation_service
+from app.services import augmentation_service, dataset_service, validation_service
+from app.services.augmentation_service import AugmentationRequest, ExportFormat
 from app.services.storage_service import storage
 
 router = APIRouter(tags=["datasets"])
@@ -183,4 +184,35 @@ def remediate_dataset(
         remove_corrupt=payload.remove_corrupt,
         remove_duplicates=payload.remove_duplicates,
         rebalance=payload.rebalance_splits,
+    )
+
+
+@router.post("/datasets/{dataset_id}/augment", response_model=Dataset)
+def augment_dataset(
+    dataset_id: int,
+    payload: AugmentationRequest,
+    current_user: CurrentUser,
+    session: SessionDep,
+) -> Dataset:
+    return augmentation_service.apply_dataset_augmentation(session, dataset_id, payload)
+
+
+@router.post("/datasets/{dataset_id}/export")
+def export_dataset(
+    dataset_id: int,
+    current_user: CurrentUser,
+    session: SessionDep,
+    format: ExportFormat = "coco",
+) -> Response:
+    archive_bytes = augmentation_service.export_dataset_archive(
+        session,
+        dataset_id,
+        export_format=format,
+    )
+    return Response(
+        content=archive_bytes,
+        media_type="application/zip",
+        headers={
+            "Content-Disposition": f'attachment; filename="dataset_{dataset_id}_{format}.zip"'
+        },
     )
