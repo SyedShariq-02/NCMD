@@ -17,16 +17,29 @@
             </div>
             <div class="topbar-actions">
                 <div id="userBadge" class="muted"></div>
-                <button id="refreshDashboardBtn" type="button">Refresh Dashboard</button>
+                <button id="refreshDashboardBtn" class="hidden" type="button">Refresh Dashboard</button>
+                <button id="logoutBtn" class="btn-secondary hidden" type="button">Sign Out</button>
             </div>
         </div>
 
         <div class="panel" id="authPanel">
-            <h3>Sign In</h3>
+            <div class="tab-bar">
+                <button id="loginTabBtn" class="tab-btn active" type="button">Sign In</button>
+                <button id="registerTabBtn" class="tab-btn" type="button">Create Account</button>
+            </div>
+            <div id="authFeedback" class="alert hidden" role="alert"></div>
+
             <form id="loginForm">
-                <input id="loginEmail" placeholder="Email" required />
+                <input id="loginEmail" type="email" placeholder="Email (demo@visionstudio.ai)" required />
                 <input id="loginPassword" placeholder="Password" type="password" required />
                 <button type="submit">Sign In</button>
+            </form>
+
+            <form id="registerForm" class="hidden">
+                <input id="registerName" placeholder="Full name" required />
+                <input id="registerEmail" type="email" placeholder="Work email" required />
+                <input id="registerPassword" placeholder="Password (min 6 chars)" type="password" minlength="6" required />
+                <button type="submit">Create Account</button>
             </form>
         </div>
 

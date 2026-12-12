@@ -1,8 +1,13 @@
-import { state } from './state.js';
+import { clearSession, setSession, state } from './state.js';
 
 const apiBase = window.location.origin.startsWith('http')
     ? `${window.location.origin}/api/v1`
     : 'http://127.0.0.1:8000/api/v1';
+
+export function extractErrorMessage(payload, fallback = 'Request failed') {
+    if (!payload) return fallback;
+    return payload.message || payload.detail || fallback;
+}
 
 export function authHeaders(addJson = true) {
     const headers = {};
@@ -15,72 +20,119 @@ export function authHeaders(addJson = true) {
     return headers;
 }
 
+export async function refreshSession() {
+    if (!state.refreshToken) return false;
+    const response = await fetch(`${apiBase}/auth/refresh`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refresh_token: state.refreshToken }),
+    });
+    if (!response.ok) {
+        clearSession();
+        return false;
+    }
+    const data = await response.json();
+    setSession(data.user, data.access_token, data.refresh_token);
+    return true;
+}
+
+async function authorizedFetch(path, options = {}, addJson = true) {
+    const buildInit = () => ({
+        ...options,
+        headers: {
+            ...authHeaders(addJson),
+            ...(options.headers || {}),
+        },
+    });
+
+    let response = await fetch(`${apiBase}${path}`, buildInit());
+    if (response.status === 401 && state.refreshToken) {
+        const refreshed = await refreshSession();
+        if (refreshed) {
+            response = await fetch(`${apiBase}${path}`, buildInit());
+        }
+    }
+    const data = await response.json().catch(() => ({}));
+    return { ok: response.ok, status: response.status, data };
+}
+
 export async function login(email, password) {
     const response = await fetch(`${apiBase}/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password }),
     });
-    return { ok: response.ok, data: await response.json() };
+    return { ok: response.ok, data: await response.json().catch(() => ({})) };
+}
+
+export async function register(name, email, password) {
+    const response = await fetch(`${apiBase}/auth/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, password }),
+    });
+    return { ok: response.ok, data: await response.json().catch(() => ({})) };
+}
+
+export async function logout() {
+    if (!state.accessToken) {
+        clearSession();
+        return { ok: true };
+    }
+    const response = await fetch(`${apiBase}/auth/logout`, {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({ refresh_token: state.refreshToken }),
+    });
+    clearSession();
+    return { ok: response.ok };
 }
 
 export async function fetchDashboard() {
-    const response = await fetch(`${apiBase}/dashboard`, {
-        headers: authHeaders(false),
-    });
-    return { ok: response.ok, data: await response.json() };
+    return authorizedFetch('/dashboard', {}, false);
 }
 
 export async function createProject(name, description) {
-    const response = await fetch(`${apiBase}/projects`, {
+    return authorizedFetch('/projects', {
         method: 'POST',
-        headers: authHeaders(),
         body: JSON.stringify({ name, description }),
     });
-    return { ok: response.ok, data: await response.json() };
 }
 
 export async function fetchProjectDatasets(projectId) {
-    const response = await fetch(`${apiBase}/projects/${projectId}/datasets`, {
-        headers: authHeaders(false),
-    });
-    return { ok: response.ok, data: await response.json() };
+    return authorizedFetch(`/projects/${projectId}/datasets`, {}, false);
 }
 
 export async function uploadDatasetFiles(projectId, files) {
     const formData = new FormData();
     Array.from(files).forEach((file) => formData.append('files', file));
-    const response = await fetch(`${apiBase}/projects/${projectId}/datasets/upload`, {
-        method: 'POST',
-        headers: authHeaders(false),
-        body: formData,
-    });
-    return { ok: response.ok, data: await response.json() };
+    return authorizedFetch(
+        `/projects/${projectId}/datasets/upload`,
+        {
+            method: 'POST',
+            body: formData,
+        },
+        false,
+    );
 }
 
 export async function createTrainingRun(projectId, payload) {
-    const response = await fetch(`${apiBase}/projects/${projectId}/training-runs`, {
+    return authorizedFetch(`/projects/${projectId}/training-runs`, {
         method: 'POST',
-        headers: authHeaders(),
         body: JSON.stringify(payload),
     });
-    return { ok: response.ok, data: await response.json() };
 }
 
 export async function submitEvaluation(projectId, payload) {
-    const response = await fetch(`${apiBase}/projects/${projectId}/evaluation`, {
+    return authorizedFetch(`/projects/${projectId}/evaluation`, {
         method: 'POST',
-        headers: authHeaders(),
         body: JSON.stringify(payload),
     });
-    return { ok: response.ok, data: await response.json() };
 }
 
 export async function createDeployment(projectId, payload) {
-    const response = await fetch(`${apiBase}/projects/${projectId}/deployments`, {
+    return authorizedFetch(`/projects/${projectId}/deployments`, {
         method: 'POST',
-        headers: authHeaders(),
         body: JSON.stringify(payload),
     });
-    return { ok: response.ok, data: await response.json() };
 }

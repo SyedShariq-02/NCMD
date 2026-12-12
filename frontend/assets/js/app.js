@@ -1,16 +1,18 @@
 import * as api from './api.js';
-import { setSession, state } from './state.js';
+import { clearSession, loadStoredSession, setSession, state } from './state.js';
 import {
     populateProjectSelectors,
     renderAuthState,
     renderDatasetsList,
     renderProjects,
     renderSummary,
+    showAuthFeedback,
+    switchAuthTab,
 } from './ui.js';
 
 function requireSignedIn() {
     if (!state.currentUser) {
-        alert('Please sign in first');
+        showAuthFeedback('Please sign in first.');
         return false;
     }
     return true;
@@ -20,8 +22,13 @@ export async function loadDashboard() {
     if (!state.accessToken) {
         return;
     }
-    const { ok, data } = await api.fetchDashboard();
+    const { ok, status, data } = await api.fetchDashboard();
     if (!ok) {
+        if (status === 401) {
+            clearSession();
+            renderAuthState(null);
+            showAuthFeedback('Your session expired. Please sign in again.');
+        }
         return;
     }
     renderSummary(data);
@@ -37,19 +44,45 @@ async function loadDatasets(projectId) {
 }
 
 function bindEvents() {
+    document.getElementById('loginTabBtn').addEventListener('click', () => switchAuthTab('login'));
+    document.getElementById('registerTabBtn').addEventListener('click', () => switchAuthTab('register'));
     document.getElementById('refreshDashboardBtn').addEventListener('click', loadDashboard);
+
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+        await api.logout();
+        renderAuthState(null);
+        showAuthFeedback('You have signed out cleanly.', 'success');
+    });
 
     document.getElementById('loginForm').addEventListener('submit', async (event) => {
         event.preventDefault();
+        showAuthFeedback('');
         const email = document.getElementById('loginEmail').value;
         const password = document.getElementById('loginPassword').value;
         const { ok, data } = await api.login(email, password);
         if (ok) {
-            setSession(data.user, data.access_token);
+            setSession(data.user, data.access_token, data.refresh_token);
             renderAuthState(data.user);
             await loadDashboard();
         } else {
-            alert(data.detail || 'Login failed');
+            showAuthFeedback(api.extractErrorMessage(data, 'Login failed'));
+        }
+    });
+
+    document.getElementById('registerForm').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        showAuthFeedback('');
+        const name = document.getElementById('registerName').value;
+        const email = document.getElementById('registerEmail').value;
+        const password = document.getElementById('registerPassword').value;
+        const { ok, data } = await api.register(name, email, password);
+        if (ok) {
+            setSession(data.user, data.access_token, data.refresh_token);
+            document.getElementById('registerForm').reset();
+            renderAuthState(data.user);
+            await loadDashboard();
+        } else {
+            showAuthFeedback(api.extractErrorMessage(data, 'Registration failed'));
         }
     });
 
@@ -72,11 +105,11 @@ function bindEvents() {
         const projectId = document.getElementById('projectSelect').value;
         const files = document.getElementById('uploadInput').files;
         if (!projectId) {
-            alert('Select a project');
+            document.getElementById('uploadStatus').textContent = 'Select a project first.';
             return;
         }
         if (!files.length) {
-            alert('Select at least one file');
+            document.getElementById('uploadStatus').textContent = 'Select at least one file.';
             return;
         }
         const { ok, data } = await api.uploadDatasetFiles(projectId, files);
@@ -84,6 +117,8 @@ function bindEvents() {
             document.getElementById('uploadStatus').textContent = `${data.uploaded_count} file(s) uploaded successfully.`;
             await loadDashboard();
             await loadDatasets(projectId);
+        } else {
+            document.getElementById('uploadStatus').textContent = api.extractErrorMessage(data, 'Upload failed.');
         }
     });
 
@@ -92,7 +127,7 @@ function bindEvents() {
         if (!requireSignedIn()) return;
         const projectId = document.getElementById('trainingProjectSelect').value;
         if (!projectId) {
-            alert('Select a project');
+            document.getElementById('trainingStatus').textContent = 'Select a project first.';
             return;
         }
         const { ok, data } = await api.createTrainingRun(projectId, {
@@ -102,7 +137,7 @@ function bindEvents() {
         });
         document.getElementById('trainingStatus').textContent = ok
             ? `Training run ${data.name} completed.`
-            : data.detail || 'Training failed.';
+            : api.extractErrorMessage(data, 'Training failed.');
         if (ok) await loadDashboard();
     });
 
@@ -111,7 +146,7 @@ function bindEvents() {
         if (!requireSignedIn()) return;
         const projectId = document.getElementById('evaluationProjectSelect').value;
         if (!projectId) {
-            alert('Select a project');
+            document.getElementById('evaluationStatus').textContent = 'Select a project first.';
             return;
         }
         const { ok, data } = await api.submitEvaluation(projectId, {
@@ -120,7 +155,7 @@ function bindEvents() {
         });
         document.getElementById('evaluationStatus').textContent = ok
             ? `Evaluation score ${data.score} saved.`
-            : data.detail || 'Evaluation submission failed.';
+            : api.extractErrorMessage(data, 'Evaluation submission failed.');
     });
 
     document.getElementById('deploymentForm').addEventListener('submit', async (event) => {
@@ -128,7 +163,7 @@ function bindEvents() {
         if (!requireSignedIn()) return;
         const projectId = document.getElementById('deploymentProjectSelect').value;
         if (!projectId) {
-            alert('Select a project');
+            document.getElementById('deploymentStatus').textContent = 'Select a project first.';
             return;
         }
         const { ok, data } = await api.createDeployment(projectId, {
@@ -137,9 +172,13 @@ function bindEvents() {
         });
         document.getElementById('deploymentStatus').textContent = ok
             ? `Deployment ${data.name} is ${data.status}.`
-            : data.detail || 'Deployment failed.';
+            : api.extractErrorMessage(data, 'Deployment failed.');
     });
 }
 
-renderAuthState(null);
+const restoredUser = loadStoredSession();
+renderAuthState(restoredUser);
 bindEvents();
+if (restoredUser) {
+    loadDashboard();
+}
