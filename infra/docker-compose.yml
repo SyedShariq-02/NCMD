@@ -9,6 +9,11 @@ services:
       ENVIRONMENT: development
       SECRET_KEY: dev-secret-change-me
       DATABASE_URL: postgresql://vision:vision@postgres:5432/visionstudio
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready')"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
     depends_on:
       - postgres
       - redis

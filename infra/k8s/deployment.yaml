@@ -1,0 +1,43 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ai-vision-studio-api
+  labels:
+    app: ai-vision-studio-api
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: ai-vision-studio-api
+  template:
+    metadata:
+      labels:
+        app: ai-vision-studio-api
+    spec:
+      containers:
+        - name: api
+          image: ai-vision-studio-backend:latest
+          ports:
+            - containerPort: 8000
+          env:
+            - name: ENVIRONMENT
+              value: "production"
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "512Mi"
+            limits:
+              cpu: "1000m"
+              memory: "2Gi"

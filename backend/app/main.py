@@ -4,16 +4,18 @@ from __future__ import annotations
 
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
+from sqlmodel import Session, text
 
 from app.api.v1.router import api_router
 from app.core.config import FRONTEND_ASSETS_DIR, FRONTEND_INDEX_FILE, settings
-from app.core.database import create_db_and_seed
+from app.core.database import create_db_and_seed, engine
 from app.core.errors import register_exception_handlers
 from app.core.middleware import SecurityAndAuditMiddleware
+from app.core.observability import ObservabilityMiddleware, metrics_registry
 
 
 @asynccontextmanager
@@ -37,6 +39,7 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
     application.add_middleware(SecurityAndAuditMiddleware)
+    application.add_middleware(ObservabilityMiddleware)
 
     if FRONTEND_ASSETS_DIR.exists():
         application.mount(
@@ -48,6 +51,26 @@ def create_app() -> FastAPI:
     @application.get("/health", tags=["system"])
     def health() -> dict[str, str]:
         return {"status": "ok"}
+
+    @application.get("/health/live", tags=["system"])
+    def health_live() -> dict[str, str]:
+        return {"status": "alive"}
+
+    @application.get("/health/ready", tags=["system"])
+    def health_ready() -> dict[str, str]:
+        try:
+            with Session(engine) as session:
+                session.exec(text("SELECT 1"))
+        except Exception as exc:
+            raise HTTPException(status_code=503, detail=f"Database unavailable: {exc}") from exc
+        return {"status": "ready", "database": "connected"}
+
+    @application.get("/metrics", tags=["system"], include_in_schema=False)
+    def prometheus_metrics() -> Response:
+        return Response(
+            content=metrics_registry.render_prometheus(),
+            media_type="text/plain; version=0.0.4; charset=utf-8",
+        )
 
     @application.get("/", include_in_schema=False)
     def frontend() -> FileResponse:
