@@ -5,117 +5,19 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>AI Vision Studio</title>
-    <style>
-        :root {
-            color-scheme: dark;
-        }
-
-        body {
-            margin: 0;
-            font-family: Inter, Arial, sans-serif;
-            background: linear-gradient(135deg, #07111f, #14253f);
-            color: #f5f7fa;
-        }
-
-        .shell {
-            max-width: 1200px;
-            margin: 0 auto;
-            padding: 24px;
-        }
-
-        .topbar {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 24px;
-        }
-
-        .cards {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-            gap: 16px;
-            margin-bottom: 20px;
-        }
-
-        .card {
-            background: rgba(19, 35, 58, 0.95);
-            border: 1px solid rgba(255, 255, 255, 0.08);
-            border-radius: 16px;
-            padding: 18px;
-            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22);
-        }
-
-        .panel {
-            background: rgba(19, 35, 58, 0.95);
-            border: 1px solid rgba(255, 255, 255, 0.08);
-            border-radius: 16px;
-            padding: 18px;
-            margin-top: 16px;
-        }
-
-        button {
-            padding: 0.8rem 1.1rem;
-            border: none;
-            border-radius: 999px;
-            background: #4f8cff;
-            color: white;
-            font-weight: 700;
-            cursor: pointer;
-        }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 10px;
-        }
-
-        th,
-        td {
-            text-align: left;
-            padding: 10px 8px;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-        }
-
-        .muted {
-            color: #8da0bf;
-        }
-
-        .pill {
-            display: inline-block;
-            padding: 0.28rem 0.6rem;
-            border-radius: 999px;
-            background: rgba(79, 140, 255, 0.2);
-            color: #9dc2ff;
-            font-size: 0.8rem;
-        }
-
-        form {
-            display: grid;
-            gap: 10px;
-            max-width: 360px;
-        }
-
-        input,
-        textarea {
-            padding: 10px;
-            border-radius: 10px;
-            border: 1px solid rgba(255, 255, 255, 0.14);
-            background: #0d1729;
-            color: white;
-        }
-    </style>
+    <link rel="stylesheet" href="/assets/css/styles.css" />
 </head>
 
 <body>
     <div class="shell">
         <div class="topbar">
             <div>
-                <h1 style="margin:0;">AI Vision Studio</h1>
+                <h1 class="topbar-title">AI Vision Studio</h1>
                 <div class="muted">No-code AI workspace for datasets, training, evaluation, and deployment</div>
             </div>
-            <div style="display:flex; gap:10px; align-items:center;">
+            <div class="topbar-actions">
                 <div id="userBadge" class="muted"></div>
-                <button onclick="loadDashboard()">Refresh Dashboard</button>
+                <button id="refreshDashboardBtn" type="button">Refresh Dashboard</button>
             </div>
         </div>
 
@@ -154,7 +56,7 @@
                     <input id="uploadInput" type="file" multiple />
                     <button type="submit">Upload Dataset</button>
                 </form>
-                <div id="uploadStatus" class="muted" style="margin-top: 10px;"></div>
+                <div id="uploadStatus" class="muted status-line"></div>
                 <div id="datasetsView"></div>
             </div>
 
@@ -169,7 +71,7 @@
                     <input id="trainingModel" placeholder="Model name (e.g. YOLOv8)" required />
                     <button type="submit">Start Training</button>
                 </form>
-                <div id="trainingStatus" class="muted" style="margin-top: 10px;"></div>
+                <div id="trainingStatus" class="muted status-line"></div>
             </div>
 
             <div class="panel">
@@ -183,7 +85,7 @@
                         max="1" required />
                     <button type="submit">Submit Evaluation</button>
                 </form>
-                <div id="evaluationStatus" class="muted" style="margin-top: 10px;"></div>
+                <div id="evaluationStatus" class="muted status-line"></div>
             </div>
 
             <div class="panel">
@@ -196,274 +98,12 @@
                     <input id="deploymentEnvironment" placeholder="Environment (production/staging)" required />
                     <button type="submit">Deploy</button>
                 </form>
-                <div id="deploymentStatus" class="muted" style="margin-top: 10px;"></div>
+                <div id="deploymentStatus" class="muted status-line"></div>
             </div>
         </div>
     </div>
 
-    <script>
-        const apiBase = 'http://127.0.0.1:8000/api/v1';
-        let currentUser = null;
-        let accessToken = null;
-
-        function authHeaders(addJson = true) {
-            const headers = {};
-            if (accessToken) {
-                headers['Authorization'] = `Bearer ${accessToken}`;
-            }
-            if (addJson) {
-                headers['Content-Type'] = 'application/json';
-            }
-            return headers;
-        }
-
-        function setAuthState(user) {
-            currentUser = user;
-            const authPanel = document.getElementById('authPanel');
-            const appContent = document.getElementById('appContent');
-            const userBadge = document.getElementById('userBadge');
-            if (user) {
-                authPanel.style.display = 'none';
-                appContent.style.display = 'block';
-                userBadge.textContent = `Signed in as ${user.name}`;
-            } else {
-                authPanel.style.display = 'block';
-                appContent.style.display = 'none';
-                userBadge.textContent = '';
-            }
-        }
-
-        async function loadDashboard() {
-            const response = await fetch(`${apiBase}/dashboard`, {
-                headers: authHeaders(false),
-            });
-            const data = await response.json();
-            renderSummary(data);
-            renderProjects(data.recent_projects);
-            populateProjectSelectors(data.recent_projects);
-        }
-
-        async function renderProjects(projects) {
-            const container = document.getElementById('projectsTable');
-            const rows = projects.map(project => `
-        <tr>
-          <td>${project.name}</td>
-          <td>${project.description}</td>
-          <td>${project.datasets} datasets</td>
-          <td>${project.training_runs} runs</td>
-          <td><span class="pill">${project.status}</span></td>
-        </tr>
-      `).join('');
-            container.innerHTML = `<table><thead><tr><th>Project</th><th>Description</th><th>Datasets</th><th>Runs</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table>`;
-        }
-
-        function renderSummary(data) {
-            const cards = document.getElementById('summaryCards');
-            cards.innerHTML = `
-        <div class="card">
-          <div class="muted">Total Projects</div>
-          <h2>${data.total_projects}</h2>
-        </div>
-        <div class="card">
-          <div class="muted">Active Training Runs</div>
-          <h2>${data.active_training_runs}</h2>
-        </div>
-        <div class="card">
-          <div class="muted">Storage Used</div>
-          <h2>${data.storage_used_gb} GB</h2>
-        </div>
-      `;
-        }
-
-        document.getElementById('loginForm').addEventListener('submit', async (event) => {
-            event.preventDefault();
-            const email = document.getElementById('loginEmail').value;
-            const password = document.getElementById('loginPassword').value;
-            const response = await fetch(`${apiBase}/auth/login`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ email, password })
-            });
-            const payload = await response.json();
-            if (response.ok) {
-                accessToken = payload.access_token;
-                setAuthState(payload.user);
-                await loadDashboard();
-            } else {
-                alert(payload.detail || 'Login failed');
-            }
-        });
-
-        document.getElementById('projectForm').addEventListener('submit', async (event) => {
-            event.preventDefault();
-            if (!currentUser) {
-                alert('Please sign in first');
-                return;
-            }
-            const name = document.getElementById('projectName').value;
-            const description = document.getElementById('projectDescription').value;
-            const response = await fetch(`${apiBase}/projects`, {
-                method: 'POST',
-                headers: authHeaders(),
-                body: JSON.stringify({ name, description })
-            });
-            const project = await response.json();
-            document.getElementById('projectForm').reset();
-            await loadDashboard();
-            renderDatasets(project.id);
-        });
-
-        document.getElementById('uploadForm').addEventListener('submit', async (event) => {
-            event.preventDefault();
-            if (!currentUser) {
-                alert('Please sign in first');
-                return;
-            }
-            const projectId = document.getElementById('projectSelect').value;
-            const files = document.getElementById('uploadInput').files;
-            if (!projectId) {
-                alert('Select a project');
-                return;
-            }
-            if (!files.length) {
-                alert('Select at least one file');
-                return;
-            }
-            const formData = new FormData();
-            Array.from(files).forEach(file => formData.append('files', file));
-            const response = await fetch(`${apiBase}/projects/${projectId}/datasets/upload`, {
-                method: 'POST',
-                headers: { Authorization: `Bearer ${accessToken}` },
-                body: formData
-            });
-            const payload = await response.json();
-            document.getElementById('uploadStatus').textContent = `${payload.uploaded_count} file(s) uploaded successfully.`;
-            await loadDashboard();
-            renderDatasets(projectId);
-        });
-
-        document.getElementById('trainingForm').addEventListener('submit', async (event) => {
-            event.preventDefault();
-            if (!currentUser) {
-                alert('Please sign in first');
-                return;
-            }
-            const projectId = document.getElementById('trainingProjectSelect').value;
-            const name = document.getElementById('trainingName').value;
-            const framework = document.getElementById('trainingFramework').value;
-            const model = document.getElementById('trainingModel').value;
-            if (!projectId) {
-                alert('Select a project');
-                return;
-            }
-            const response = await fetch(`${apiBase}/projects/${projectId}/training-runs`, {
-                method: 'POST',
-                headers: authHeaders(),
-                body: JSON.stringify({ name, framework, model })
-            });
-            const payload = await response.json();
-            if (response.ok) {
-                document.getElementById('trainingStatus').textContent = `Training run ${payload.name} completed.`;
-                await loadDashboard();
-            } else {
-                document.getElementById('trainingStatus').textContent = payload.detail || 'Training failed.';
-            }
-        });
-
-        document.getElementById('evaluationForm').addEventListener('submit', async (event) => {
-            event.preventDefault();
-            if (!currentUser) {
-                alert('Please sign in first');
-                return;
-            }
-            const projectId = document.getElementById('evaluationProjectSelect').value;
-            const metric = document.getElementById('evaluationMetric').value;
-            const score = document.getElementById('evaluationScore').value;
-            if (!projectId) {
-                alert('Select a project');
-                return;
-            }
-            const response = await fetch(`${apiBase}/projects/${projectId}/evaluation`, {
-                method: 'POST',
-                headers: authHeaders(),
-                body: JSON.stringify({ metric, score: parseFloat(score) })
-            });
-            const payload = await response.json();
-            if (response.ok) {
-                document.getElementById('evaluationStatus').textContent = `Evaluation score ${payload.score} saved.`;
-            } else {
-                document.getElementById('evaluationStatus').textContent = payload.detail || 'Evaluation submission failed.';
-            }
-        });
-
-        document.getElementById('deploymentForm').addEventListener('submit', async (event) => {
-            event.preventDefault();
-            if (!currentUser) {
-                alert('Please sign in first');
-                return;
-            }
-            const projectId = document.getElementById('deploymentProjectSelect').value;
-            const name = document.getElementById('deploymentName').value;
-            const environment = document.getElementById('deploymentEnvironment').value;
-            if (!projectId) {
-                alert('Select a project');
-                return;
-            }
-            const response = await fetch(`${apiBase}/projects/${projectId}/deployments`, {
-                method: 'POST',
-                headers: authHeaders(),
-                body: JSON.stringify({ name, environment })
-            });
-            const payload = await response.json();
-            if (response.ok) {
-                document.getElementById('deploymentStatus').textContent = `Deployment ${payload.name} is ${payload.status}.`;
-            } else {
-                document.getElementById('deploymentStatus').textContent = payload.detail || 'Deployment failed.';
-            }
-        });
-
-        function populateProjectSelectors(projects) {
-            const selectIds = [
-                'projectSelect',
-                'trainingProjectSelect',
-                'evaluationProjectSelect',
-                'deploymentProjectSelect',
-            ];
-            selectIds.forEach((id) => {
-                const select = document.getElementById(id);
-                const currentValue = select.value;
-                select.innerHTML = '<option value="">Select project</option>' + projects.map(project => `
-                    <option value="${project.id}">${project.name} (#${project.id})</option>
-                `).join('');
-                if (projects.some(project => String(project.id) === currentValue)) {
-                    select.value = currentValue;
-                }
-            });
-        }
-
-        async function renderDatasets(projectId) {
-            const response = await fetch(`${apiBase}/projects/${projectId}/datasets`, {
-                headers: authHeaders(false),
-            });
-            const datasets = await response.json();
-            const container = document.getElementById('datasetsView');
-            if (!datasets.length) {
-                container.innerHTML = '<div class="muted">No datasets yet.</div>';
-                return;
-            }
-            const rows = datasets.map(dataset => `
-        <tr>
-          <td>${dataset.name}</td>
-          <td>${dataset.source}</td>
-          <td>${dataset.items} items</td>
-        </tr>
-      `).join('');
-            container.innerHTML = `<table><thead><tr><th>Name</th><th>Source</th><th>Items</th></tr></thead><tbody>${rows}</tbody></table>`;
-        }
-
-        setAuthState(null);
-        loadDashboard();
-    </script>
+    <script type="module" src="/assets/js/app.js"></script>
 </body>
 
 </html>

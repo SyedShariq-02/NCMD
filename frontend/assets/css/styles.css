@@ -1,0 +1,126 @@
+:root {
+    color-scheme: dark;
+    --bg-start: #07111f;
+    --bg-end: #14253f;
+    --surface: rgba(19, 35, 58, 0.95);
+    --surface-border: rgba(255, 255, 255, 0.08);
+    --input-bg: #0d1729;
+    --input-border: rgba(255, 255, 255, 0.14);
+    --text-primary: #f5f7fa;
+    --text-muted: #8da0bf;
+    --accent: #4f8cff;
+    --accent-soft: rgba(79, 140, 255, 0.2);
+    --accent-text: #9dc2ff;
+}
+
+body {
+    margin: 0;
+    font-family: Inter, Arial, sans-serif;
+    background: linear-gradient(135deg, var(--bg-start), var(--bg-end));
+    color: var(--text-primary);
+    min-height: 100vh;
+}
+
+.shell {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 24px;
+}
+
+.topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.topbar-title {
+    margin: 0;
+}
+
+.topbar-actions {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+.cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.card {
+    background: var(--surface);
+    border: 1px solid var(--surface-border);
+    border-radius: 16px;
+    padding: 18px;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22);
+}
+
+.panel {
+    background: var(--surface);
+    border: 1px solid var(--surface-border);
+    border-radius: 16px;
+    padding: 18px;
+    margin-top: 16px;
+}
+
+button {
+    padding: 0.8rem 1.1rem;
+    border: none;
+    border-radius: 999px;
+    background: var(--accent);
+    color: white;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+}
+
+th,
+td {
+    text-align: left;
+    padding: 10px 8px;
+    border-bottom: 1px solid var(--surface-border);
+}
+
+.muted {
+    color: var(--text-muted);
+}
+
+.status-line {
+    margin-top: 10px;
+}
+
+.pill {
+    display: inline-block;
+    padding: 0.28rem 0.6rem;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent-text);
+    font-size: 0.8rem;
+}
+
+form {
+    display: grid;
+    gap: 10px;
+    max-width: 360px;
+}
+
+input,
+select,
+textarea {
+    padding: 10px;
+    border-radius: 10px;
+    border: 1px solid var(--input-border);
+    background: var(--input-bg);
+    color: white;
+}
