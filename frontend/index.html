@@ -75,6 +75,50 @@
                 <div id="validationReportView" class="status-line"></div>
             </div>
 
+            <div class="panel hidden" id="explorerPanel">
+                <h3 id="explorerTitle">Dataset Explorer</h3>
+                <div class="toolbar">
+                    <input id="explorerSearch" placeholder="Search filename or label..." />
+                    <select id="explorerSplitFilter">
+                        <option value="">All splits</option>
+                        <option value="train">Train</option>
+                        <option value="val">Validation</option>
+                        <option value="test">Test</option>
+                    </select>
+                    <button id="explorerViewToggle" class="btn-secondary" type="button">Switch to List</button>
+                    <button id="autoLabelDatasetBtn" type="button">Auto-Label Dataset</button>
+                </div>
+                <div class="split-layout">
+                    <div id="explorerItems"></div>
+                    <div class="card" id="explorerInspector">
+                        <div class="muted">Select an item to inspect metadata.</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel hidden" id="annotatorPanel">
+                <h3 id="annotatorTitle">Annotation Studio</h3>
+                <div class="toolbar">
+                    <input id="annotationLabelInput" value="defect" placeholder="Class label" />
+                    <select id="annotationModeSelect">
+                        <option value="bbox">Bounding Box (B)</option>
+                        <option value="polygon">Polygon (P)</option>
+                    </select>
+                    <button id="finishPolygonBtn" class="btn-secondary hidden" type="button">Finish Polygon</button>
+                    <button id="clearPendingDrawBtn" class="btn-secondary" type="button">Reset Draw</button>
+                </div>
+                <div class="split-layout">
+                    <div class="canvas-wrap">
+                        <canvas id="annotationCanvas" width="640" height="420"></canvas>
+                    </div>
+                    <div class="card">
+                        <h4>Annotations</h4>
+                        <div id="annotationStatus" class="muted"></div>
+                        <div id="annotationList"></div>
+                    </div>
+                </div>
+            </div>
+
             <div class="panel">
                 <h3>Training Run</h3>
                 <form id="trainingForm">

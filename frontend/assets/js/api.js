@@ -150,6 +150,46 @@ export async function remediateDataset(datasetId) {
     });
 }
 
+export async function fetchDatasetItems(datasetId, { split = '', search = '' } = {}) {
+    const params = new URLSearchParams();
+    if (split) params.set('split', split);
+    if (search) params.set('search', search);
+    const qs = params.toString() ? `?${params.toString()}` : '';
+    return authorizedFetch(`/datasets/${datasetId}/items${qs}`, {}, false);
+}
+
+export async function fetchDatasetItemBlobUrl(datasetId, itemId) {
+    const response = await fetch(`${apiBase}/datasets/${datasetId}/items/${itemId}/file`, {
+        headers: authHeaders(false),
+    });
+    if (!response.ok) return null;
+    const blob = await response.blob();
+    return URL.createObjectURL(blob);
+}
+
+export async function fetchAnnotations(datasetId, itemId = null) {
+    const qs = itemId ? `?item_id=${itemId}` : '';
+    return authorizedFetch(`/datasets/${datasetId}/annotations${qs}`, {}, false);
+}
+
+export async function createAnnotation(datasetId, payload) {
+    return authorizedFetch(`/datasets/${datasetId}/annotations`, {
+        method: 'POST',
+        body: JSON.stringify(payload),
+    });
+}
+
+export async function deleteAnnotation(annotationId) {
+    return authorizedFetch(`/annotations/${annotationId}`, { method: 'DELETE' }, false);
+}
+
+export async function autoLabelDataset(datasetId, defaultLabel = 'object') {
+    return authorizedFetch(`/datasets/${datasetId}/auto-label`, {
+        method: 'POST',
+        body: JSON.stringify({ default_label: defaultLabel, confidence_threshold: 0.5 }),
+    });
+}
+
 export async function uploadDatasetFiles(projectId, files) {
     const formData = new FormData();
     Array.from(files).forEach((file) => formData.append('files', file));

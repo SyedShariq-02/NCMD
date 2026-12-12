@@ -122,6 +122,7 @@ export function renderDatasetsList(datasets) {
             <td>${dataset.items} items</td>
             <td><span class="pill">${dataset.validation_status || 'pending'}</span></td>
             <td>
+                <button type="button" class="btn-secondary" data-explore-ds="${dataset.id}">Explore</button>
                 <button type="button" class="btn-secondary" data-validate-ds="${dataset.id}">Validate</button>
                 <button type="button" class="btn-secondary" data-remediate-ds="${dataset.id}">Auto-Fix</button>
             </td>
