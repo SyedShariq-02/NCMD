@@ -113,3 +113,13 @@ def export_annotations(
     if format.lower() == "yolo":
         return annotation_service.export_annotations_yolo(session, dataset_id)
     return annotation_service.export_annotations_coco(session, dataset_id)
+
+
+@router.post("/datasets/{dataset_id}/annotations/import")
+def import_annotations(
+    dataset_id: int,
+    payload: dict[str, object],
+    current_user: CurrentUser,
+    session: SessionDep,
+) -> dict[str, object]:
+    return annotation_service.import_annotations_coco(session, dataset_id, payload, current_user)

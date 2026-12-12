@@ -249,3 +249,49 @@ def export_annotations_yolo(session: Session, dataset_id: int) -> dict[str, Any]
         "classes": classes,
         "labels": {fname: "\n".join(lines) for fname, lines in files.items()},
     }
+
+
+def import_annotations_coco(
+    session: Session,
+    dataset_id: int,
+    coco_payload: dict[str, Any],
+    user: User,
+) -> dict[str, Any]:
+    get_dataset_or_404(session, dataset_id)
+    items = list(session.exec(select(DatasetItem).where(DatasetItem.dataset_id == dataset_id)).all())
+    by_name = {item.filename: item for item in items}
+    by_id = {item.id: item for item in items}
+
+    categories = {cat["id"]: cat["name"] for cat in coco_payload.get("categories", [])}
+    image_id_to_item: dict[int, DatasetItem] = {}
+    for img in coco_payload.get("images", []):
+        matched = by_id.get(img.get("id")) or by_name.get(img.get("file_name"))
+        if matched:
+            image_id_to_item[img["id"]] = matched
+
+    imported = 0
+    for raw_ann in coco_payload.get("annotations", []):
+        item = image_id_to_item.get(raw_ann.get("image_id"))
+        if not item:
+            continue
+        bbox = raw_ann.get("bbox", [0, 0, 0, 0])
+        coords = {
+            "x": bbox[0] if len(bbox) > 0 else 0,
+            "y": bbox[1] if len(bbox) > 1 else 0,
+            "width": bbox[2] if len(bbox) > 2 else 0,
+            "height": bbox[3] if len(bbox) > 3 else 0,
+        }
+        label = categories.get(raw_ann.get("category_id"), "object")
+        session.add(
+            Annotation(
+                dataset_id=dataset_id,
+                item_id=item.id,
+                label=label,
+                geometry_type="bbox",
+                coordinates_json=json.dumps(coords),
+                created_by=user.id,
+            )
+        )
+        imported += 1
+    session.commit()
+    return {"dataset_id": dataset_id, "imported_count": imported}
