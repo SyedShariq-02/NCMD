@@ -63,6 +63,15 @@ def create_deployment(
     session.add(deployment)
     session.commit()
     session.refresh(deployment)
+    from app.services.notification_service import emit_notification
+
+    emit_notification(
+        session,
+        title="Deployment Active",
+        message=f"Deployment '{deployment.name}' ({deployment.environment}) is live on version {deployment.version}.",
+        category="deployment",
+    )
+    session.refresh(deployment)
     return deployment
 
 

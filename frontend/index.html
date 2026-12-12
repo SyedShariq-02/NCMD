@@ -223,6 +223,26 @@
             </div>
 
             <div class="panel">
+                <h3>AI Assistant &amp; Workspace Notifications</h3>
+                <div class="split-layout">
+                    <div>
+                        <form id="assistantForm">
+                            <select id="assistantProjectSelect" required>
+                                <option value="">Select project</option>
+                            </select>
+                            <input id="assistantQuestion" placeholder="Ask: Which model should I use or how do I improve F1?" />
+                            <button type="submit">Get AI Recommendations</button>
+                        </form>
+                        <div id="assistantOutput" class="status-line"></div>
+                    </div>
+                    <div>
+                        <h4>Notifications</h4>
+                        <div id="notificationsView"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel">
                 <h3>Team &amp; Organizations</h3>
                 <form id="orgForm">
                     <input id="orgName" placeholder="New organization name" required />

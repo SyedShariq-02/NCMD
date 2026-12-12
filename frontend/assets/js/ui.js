@@ -3,6 +3,7 @@ const PROJECT_SELECT_IDS = [
     'trainingProjectSelect',
     'evaluationProjectSelect',
     'deploymentProjectSelect',
+    'assistantProjectSelect',
 ];
 
 export function showAuthFeedback(message = '', type = 'error') {

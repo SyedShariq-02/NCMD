@@ -58,6 +58,15 @@ def create_training_run(
     else:
         runner.execute_training_run(training_run.id, step_delay_seconds=0.0)
         session.refresh(training_run)
+        from app.services.notification_service import emit_notification
+
+        emit_notification(
+            session,
+            title="Training Run Completed",
+            message=f"Run '{training_run.name}' ({training_run.model}) finished with status '{training_run.status}'.",
+            category="training",
+        )
+        session.refresh(training_run)
 
     return training_run
 

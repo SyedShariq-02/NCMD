@@ -12,6 +12,7 @@ from app.api.v1 import (
     deployments,
     evaluation,
     model_zoo,
+    notifications,
     organizations,
     overview,
     projects,
@@ -30,3 +31,4 @@ api_router.include_router(training.router)
 api_router.include_router(evaluation.router)
 api_router.include_router(deployments.router)
 api_router.include_router(assistant.router)
+api_router.include_router(notifications.router)

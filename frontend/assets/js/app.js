@@ -94,6 +94,26 @@ async function loadDeploymentsConsole() {
     tableEl.innerHTML = `<table><thead><tr><th>Name</th><th>Env</th><th>Version</th><th>Replicas</th><th>Traffic</th><th>Status</th><th>Actions</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
+async function loadNotifications() {
+    const { ok, data } = await api.fetchNotifications();
+    const el = document.getElementById('notificationsView');
+    if (!ok || !Array.isArray(data) || !data.length) {
+        el.innerHTML = '<div class="muted">All caught up — no notifications yet.</div>';
+        return;
+    }
+    el.innerHTML = data
+        .slice(0, 8)
+        .map(
+            (n) => `
+        <div class="card" style="margin-bottom:8px;padding:12px;">
+            <div><strong>${n.title}</strong> <span class="pill">${n.category}</span> ${n.is_read ? '<span class="muted">(read)</span>' : `<button type="button" class="btn-secondary" data-read-notif="${n.id}" style="padding:2px 8px;font-size:0.75rem;">Mark read</button>`}</div>
+            <div class="muted">${n.message}</div>
+        </div>
+    `,
+        )
+        .join('');
+}
+
 export async function loadDashboard() {
     if (!state.accessToken) {
         return;
@@ -115,6 +135,7 @@ export async function loadDashboard() {
     await refreshTrainingMonitor();
     await loadModelRegistry();
     await loadDeploymentsConsole();
+    await loadNotifications();
 }
 
 async function loadDatasets(projectId) {
@@ -403,6 +424,28 @@ function bindEvents() {
             const { ok } = await api.rollbackDeployment(rollbackId);
             if (ok) await loadDeploymentsConsole();
         }
+    });
+
+    document.getElementById('assistantForm').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const projectId = document.getElementById('assistantProjectSelect').value;
+        const question = document.getElementById('assistantQuestion').value;
+        if (!projectId) return;
+        const { ok, data } = await api.askAssistant(projectId, question);
+        const out = document.getElementById('assistantOutput');
+        if (ok) {
+            const recs = (data.recommendations || [])
+                .map((r) => `<li><strong>[${r.category}]</strong> ${r.advice}</li>`)
+                .join('');
+            out.innerHTML = `<div class="card"><div>${data.summary}</div><ul>${recs}</ul></div>`;
+        }
+    });
+
+    document.getElementById('notificationsView').addEventListener('click', async (event) => {
+        const notifId = event.target.getAttribute('data-read-notif');
+        if (!notifId) return;
+        const { ok } = await api.markNotificationRead(notifId);
+        if (ok) await loadNotifications();
     });
 
     document.getElementById('inferenceForm').addEventListener('submit', async (event) => {

@@ -36,6 +36,7 @@ def create_db_and_seed() -> None:
         Deployment,
         Evaluation,
         LabelSchema,
+        Notification,
         Organization,
         OrganizationMember,
         Project,

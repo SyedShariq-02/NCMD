@@ -314,3 +314,18 @@ export async function runLiveInference(deploymentId, file) {
     formData.append('file', file);
     return authorizedFetch('/inference', { method: 'POST', body: formData }, false);
 }
+
+export async function askAssistant(projectId, question) {
+    return authorizedFetch('/assistant/advise', {
+        method: 'POST',
+        body: JSON.stringify({ project_id: Number(projectId), question }),
+    });
+}
+
+export async function fetchNotifications() {
+    return authorizedFetch('/notifications', {}, false);
+}
+
+export async function markNotificationRead(id) {
+    return authorizedFetch(`/notifications/${id}/read`, { method: 'POST' }, false);
+}
