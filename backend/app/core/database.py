@@ -42,6 +42,8 @@ def create_db_and_seed() -> None:
         RefreshToken,
         RegisteredModel,
         RevokedAccessToken,
+        RunMetric,
+        TrainingLog,
         TrainingRun,
         User,
     )

@@ -10,7 +10,7 @@ from app.models.dataset import (
 from app.models.deployment import Deployment
 from app.models.evaluation import Evaluation, RegisteredModel
 from app.models.project import Project
-from app.models.training import TrainingRun
+from app.models.training import RunMetric, TrainingLog, TrainingRun
 from app.models.user import (
     Organization,
     OrganizationMember,
@@ -33,6 +33,8 @@ __all__ = [
     "RefreshToken",
     "RegisteredModel",
     "RevokedAccessToken",
+    "RunMetric",
+    "TrainingLog",
     "TrainingRun",
     "User",
 ]
