@@ -190,6 +190,29 @@ export async function autoLabelDataset(datasetId, defaultLabel = 'object') {
     });
 }
 
+export async function augmentDataset(datasetId, payload) {
+    return authorizedFetch(`/datasets/${datasetId}/augment`, {
+        method: 'POST',
+        body: JSON.stringify(payload),
+    });
+}
+
+export async function downloadDatasetExport(datasetId, format = 'coco') {
+    const response = await fetch(`${apiBase}/datasets/${datasetId}/export?format=${format}`, {
+        method: 'POST',
+        headers: authHeaders(false),
+    });
+    if (!response.ok) return false;
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `dataset_${datasetId}_${format}.zip`;
+    link.click();
+    URL.revokeObjectURL(url);
+    return true;
+}
+
 export async function uploadDatasetFiles(projectId, files) {
     const formData = new FormData();
     Array.from(files).forEach((file) => formData.append('files', file));

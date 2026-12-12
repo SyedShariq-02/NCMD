@@ -206,6 +206,29 @@ function bindEvents() {
         }
     });
 
+    document.getElementById('augmentDatasetBtn').addEventListener('click', async () => {
+        const dsId = getActiveDatasetId();
+        if (!dsId) return;
+        const { ok, data } = await api.augmentDataset(dsId, {
+            resize_width: 224,
+            resize_height: 224,
+            horizontal_flip: true,
+            brightness: 1.1,
+        });
+        if (ok) {
+            document.getElementById('uploadStatus').textContent = `Created augmented dataset "${data.name}" (v${data.version}, ${data.items} items).`;
+            const projectId = document.getElementById('projectSelect').value;
+            if (projectId) await loadDatasets(projectId);
+        }
+    });
+
+    document.getElementById('exportDatasetBtn').addEventListener('click', async () => {
+        const dsId = getActiveDatasetId();
+        if (!dsId) return;
+        const format = document.getElementById('exportFormatSelect').value;
+        await api.downloadDatasetExport(dsId, format);
+    });
+
     document.getElementById('trainingForm').addEventListener('submit', async (event) => {
         event.preventDefault();
         if (!requireSignedIn()) return;

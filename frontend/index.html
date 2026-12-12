@@ -87,6 +87,14 @@
                     </select>
                     <button id="explorerViewToggle" class="btn-secondary" type="button">Switch to List</button>
                     <button id="autoLabelDatasetBtn" type="button">Auto-Label Dataset</button>
+                    <button id="augmentDatasetBtn" class="btn-secondary" type="button">Augment (Flip + Resize)</button>
+                    <select id="exportFormatSelect" aria-label="Export format">
+                        <option value="coco">COCO ZIP</option>
+                        <option value="yolo">YOLO ZIP</option>
+                        <option value="voc">Pascal VOC ZIP</option>
+                        <option value="csv">CSV ZIP</option>
+                    </select>
+                    <button id="exportDatasetBtn" class="btn-secondary" type="button">Export ZIP</button>
                 </div>
                 <div class="split-layout">
                     <div id="explorerItems"></div>
