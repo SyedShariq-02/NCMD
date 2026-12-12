@@ -7,7 +7,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 BACKEND = ROOT / "backend"
-FRONTEND = ROOT / "frontend"
 
 
 def start_backend():
@@ -22,12 +21,12 @@ def start_backend():
 
 def open_frontend():
     time.sleep(2)
-    webbrowser.open("file://" + str(FRONTEND / "index.html"))
+    webbrowser.open("http://127.0.0.1:8000/")
 
 
 if __name__ == "__main__":
     start_backend()
     threading.Thread(target=open_frontend, daemon=True).start()
     print("AI Vision Studio starter is running.")
-    print("Backend: http://127.0.0.1:8000/health")
-    print("Frontend: file://" + str(FRONTEND / "index.html"))
+    print("Frontend: http://127.0.0.1:8000/")
+    print("Health: http://127.0.0.1:8000/health")

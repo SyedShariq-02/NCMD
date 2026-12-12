@@ -5,6 +5,7 @@ from typing import Annotated, List, Optional
 
 from fastapi import Depends, FastAPI, File, HTTPException, UploadFile, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from fastapi.security import OAuth2PasswordBearer
 from jose import JWTError, jwt
 from passlib.context import CryptContext
@@ -14,6 +15,7 @@ from sqlmodel import Field, Relationship, Session, SQLModel, create_engine, sele
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATABASE_FILE = BASE_DIR / "backend.db"
 DATABASE_URL = f"sqlite:///{DATABASE_FILE}"
+FRONTEND_FILE = BASE_DIR.parent / "frontend" / "index.html"
 
 SECRET_KEY = os.getenv("SECRET_KEY", "change_this_for_production")
 ALGORITHM = "HS256"
@@ -240,6 +242,11 @@ create_db_and_seed()
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@app.get("/", include_in_schema=False)
+def frontend() -> FileResponse:
+    return FileResponse(FRONTEND_FILE)
 
 
 @app.get("/api/v1/overview")
