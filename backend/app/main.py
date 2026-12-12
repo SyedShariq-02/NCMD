@@ -13,6 +13,7 @@ from app.api.v1.router import api_router
 from app.core.config import FRONTEND_ASSETS_DIR, FRONTEND_INDEX_FILE, settings
 from app.core.database import create_db_and_seed
 from app.core.errors import register_exception_handlers
+from app.core.middleware import SecurityAndAuditMiddleware
 
 
 @asynccontextmanager
@@ -35,6 +36,7 @@ def create_app() -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+    application.add_middleware(SecurityAndAuditMiddleware)
 
     if FRONTEND_ASSETS_DIR.exists():
         application.mount(

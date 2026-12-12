@@ -9,7 +9,7 @@ from app.models.dataset import (
 )
 from app.models.deployment import Deployment
 from app.models.evaluation import Evaluation, RegisteredModel
-from app.models.governance import Notification
+from app.models.governance import ApiKey, AuditLog, Notification
 from app.models.project import Project
 from app.models.training import RunMetric, TrainingLog, TrainingRun
 from app.models.user import (
@@ -22,6 +22,8 @@ from app.models.user import (
 
 __all__ = [
     "Annotation",
+    "ApiKey",
+    "AuditLog",
     "Dataset",
     "DatasetItem",
     "DatasetValidationRecord",

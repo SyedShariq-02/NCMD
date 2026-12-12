@@ -17,6 +17,7 @@ class User(SQLModel, table=True):
     hashed_password: str
     auth_provider: str = Field(default="email")
     is_verified: bool = Field(default=True)
+    is_admin: bool = Field(default=False)
     created_at: datetime = Field(default_factory=_utc_now)
 
 

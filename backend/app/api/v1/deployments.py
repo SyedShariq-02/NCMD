@@ -4,13 +4,15 @@ from __future__ import annotations
 
 from typing import Optional
 
-from fastapi import APIRouter, File, Form, UploadFile
+from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, UploadFile, status
 from pydantic import BaseModel, Field
 
 from app.api.deps import CurrentUser, PaginationDep, SessionDep
+from app.core.security import decode_access_token
 from app.models.deployment import Deployment
+from app.models.user import User
 from app.schemas.deployment import DeploymentCreate
-from app.services import deployment_service
+from app.services import auth_service, deployment_service, security_service
 
 router = APIRouter(tags=["deployments"])
 
@@ -120,10 +122,36 @@ def create_deployment(
     return deployment_service.create_deployment(session, project_id, payload)
 
 
+def _require_bearer_or_api_key(
+    session: SessionDep,
+    authorization: Optional[str] = Header(default=None),
+    x_api_key: Optional[str] = Header(default=None),
+) -> User:
+    if x_api_key:
+        user = security_service.resolve_user_from_api_key(session, x_api_key)
+        if user:
+            return user
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid API key")
+    if authorization and authorization.lower().startswith("bearer "):
+        try:
+            payload = decode_access_token(authorization.split(" ", 1)[1].strip())
+            email = payload.get("sub")
+            if isinstance(email, str):
+                user = auth_service.get_user_by_email(session, email)
+                if user:
+                    return user
+        except Exception:
+            pass
+    raise HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Provide a valid Bearer token or X-API-Key header",
+    )
+
+
 @router.post("/inference")
 def run_inference(
-    current_user: CurrentUser,
     session: SessionDep,
+    _: User = Depends(_require_bearer_or_api_key),
     deployment_id: int = Form(...),
     file: UploadFile = File(...),
 ) -> dict[str, object]:

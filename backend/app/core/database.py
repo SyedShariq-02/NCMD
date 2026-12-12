@@ -30,6 +30,8 @@ def create_db_and_seed() -> None:
     from app.core.security import get_password_hash
     from app.models import (  # noqa: F401
         Annotation,
+        ApiKey,
+        AuditLog,
         Dataset,
         DatasetItem,
         DatasetValidationRecord,
@@ -58,6 +60,7 @@ def create_db_and_seed() -> None:
                 email="demo@visionstudio.ai",
                 name="Demo User",
                 hashed_password=get_password_hash("password123"),
+                is_admin=True,
             )
             session.add(demo_user)
             session.commit()
