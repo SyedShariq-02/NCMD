@@ -261,6 +261,28 @@ export async function submitEvaluation(projectId, payload) {
     });
 }
 
+export async function runAutoEvaluation(runId) {
+    return authorizedFetch(`/trainings/${runId}/evaluate`, { method: 'POST' }, false);
+}
+
+export async function fetchRegisteredModels() {
+    return authorizedFetch('/models', {}, false);
+}
+
+export async function registerModel(payload) {
+    return authorizedFetch('/models', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+    });
+}
+
+export async function exportModel(modelId, format = 'onnx') {
+    return authorizedFetch(`/models/${modelId}/export`, {
+        method: 'POST',
+        body: JSON.stringify({ format }),
+    });
+}
+
 export async function createDeployment(projectId, payload) {
     return authorizedFetch(`/projects/${projectId}/deployments`, {
         method: 'POST',

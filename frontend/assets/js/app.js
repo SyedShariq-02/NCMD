@@ -39,6 +39,29 @@ export async function loadOrganizations() {
     }
 }
 
+async function loadModelRegistry() {
+    const { ok, data } = await api.fetchRegisteredModels();
+    const el = document.getElementById('modelRegistryView');
+    if (!ok || !Array.isArray(data) || !data.length) {
+        el.innerHTML = '<div class="muted">No registered models yet.</div>';
+        return;
+    }
+    const rows = data
+        .map(
+            (m) => `
+        <tr>
+            <td>#${m.id} ${m.name}</td>
+            <td>v${m.version}</td>
+            <td>${m.framework}</td>
+            <td><span class="pill">${m.status}</span></td>
+            <td><button type="button" class="btn-secondary" data-export-model="${m.id}">Export ONNX</button></td>
+        </tr>
+    `,
+        )
+        .join('');
+    el.innerHTML = `<h4>Model Registry</h4><table><thead><tr><th>Model</th><th>Version</th><th>Framework</th><th>Status</th><th>Action</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
 export async function loadDashboard() {
     if (!state.accessToken) {
         return;
@@ -58,6 +81,7 @@ export async function loadDashboard() {
     renderProjects(data.recent_projects);
     populateProjectSelectors(data.recent_projects);
     await refreshTrainingMonitor();
+    await loadModelRegistry();
 }
 
 async function loadDatasets(projectId) {
@@ -267,6 +291,54 @@ function bindEvents() {
         document.getElementById('evaluationStatus').textContent = ok
             ? `Evaluation score ${data.score} saved.`
             : api.extractErrorMessage(data, 'Evaluation submission failed.');
+    });
+
+    document.getElementById('autoEvaluateSelectedRunBtn').addEventListener('click', async () => {
+        const runId = document.getElementById('monitorRunSelect').value;
+        if (!runId) return;
+        const { ok, data } = await api.runAutoEvaluation(runId);
+        if (ok) {
+            document.getElementById('evaluationStatus').textContent = `Auto-eval complete: accuracy=${data.accuracy}, F1=${data.f1_score}, latency=${data.latency_ms}ms (${data.fps} FPS).`;
+            const classes = data.classes || [];
+            const header = classes.map((c) => `<th>Pred: ${c}</th>`).join('');
+            const rows = classes
+                .map(
+                    (c) =>
+                        `<tr><th>True: ${c}</th>${classes
+                            .map((c2) => `<td>${(data.confusion_matrix[c] || {})[c2] || 0}</td>`)
+                            .join('')}</tr>`,
+                )
+                .join('');
+            document.getElementById('evaluationMatrixView').innerHTML = classes.length
+                ? `<h4>Confusion Matrix</h4><table><thead><tr><th></th>${header}</tr></thead><tbody>${rows}</tbody></table>`
+                : '';
+        }
+    });
+
+    document.getElementById('registerSelectedRunBtn').addEventListener('click', async () => {
+        const runId = Number(document.getElementById('monitorRunSelect').value);
+        const projectId = Number(document.getElementById('evaluationProjectSelect').value || 1);
+        if (!runId) return;
+        const { ok, data } = await api.registerModel({
+            project_id: projectId,
+            training_run_id: runId,
+            name: `vision-model-run-${runId}`,
+            version: `1.0.${runId}`,
+            framework: 'PyTorch',
+        });
+        if (ok) {
+            document.getElementById('evaluationStatus').textContent = `Registered model #${data.id} (${data.name} v${data.version}).`;
+            await loadModelRegistry();
+        }
+    });
+
+    document.getElementById('modelRegistryView').addEventListener('click', async (event) => {
+        const modelId = event.target.getAttribute('data-export-model');
+        if (!modelId) return;
+        const { ok, data } = await api.exportModel(modelId, 'onnx');
+        if (ok) {
+            document.getElementById('evaluationStatus').textContent = `Exported model #${modelId} -> ${data.export_uri}`;
+        }
     });
 
     document.getElementById('deploymentForm').addEventListener('submit', async (event) => {
