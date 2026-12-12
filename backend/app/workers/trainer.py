@@ -15,7 +15,7 @@ def extract_image_features(raw_bytes: bytes) -> list[float]:
     try:
         with Image.open(io.BytesIO(raw_bytes)) as img:
             rgb = img.convert("RGB").resize((32, 32))
-            pixels = list(rgb.getdata())
+            pixels = list(rgb.get_flattened_data()) if hasattr(rgb, "get_flattened_data") else list(rgb.getdata())
     except (UnidentifiedImageError, OSError, ValueError):
         return [0.0] * 24
 
