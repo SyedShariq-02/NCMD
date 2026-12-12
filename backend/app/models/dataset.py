@@ -43,6 +43,15 @@ class DatasetItem(SQLModel, table=True):
     created_at: datetime = Field(default_factory=_utc_now)
 
 
+class LabelSchema(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    dataset_id: int = Field(foreign_key="dataset.id", index=True)
+    name: str
+    color: str = Field(default="#4f8cff")
+    task_type: str = Field(default="detection")
+    created_at: datetime = Field(default_factory=_utc_now)
+
+
 class Annotation(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     dataset_id: int = Field(foreign_key="dataset.id", index=True)

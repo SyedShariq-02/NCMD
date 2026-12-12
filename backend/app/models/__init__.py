@@ -1,6 +1,12 @@
 """Relational ORM models for AI Vision Studio."""
 
-from app.models.dataset import Annotation, Dataset, DatasetItem, DatasetValidationRecord
+from app.models.dataset import (
+    Annotation,
+    Dataset,
+    DatasetItem,
+    DatasetValidationRecord,
+    LabelSchema,
+)
 from app.models.deployment import Deployment
 from app.models.evaluation import Evaluation, RegisteredModel
 from app.models.project import Project
@@ -20,6 +26,7 @@ __all__ = [
     "DatasetValidationRecord",
     "Deployment",
     "Evaluation",
+    "LabelSchema",
     "Organization",
     "OrganizationMember",
     "Project",

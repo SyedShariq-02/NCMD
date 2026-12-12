@@ -35,6 +35,7 @@ def create_db_and_seed() -> None:
         DatasetValidationRecord,
         Deployment,
         Evaluation,
+        LabelSchema,
         Organization,
         OrganizationMember,
         Project,
