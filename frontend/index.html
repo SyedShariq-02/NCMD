@@ -16,6 +16,7 @@
                 <div class="muted">No-code AI workspace for datasets, training, evaluation, and deployment</div>
             </div>
             <div class="topbar-actions">
+                <select id="orgSwitcher" class="hidden" aria-label="Active organization"></select>
                 <div id="userBadge" class="muted"></div>
                 <button id="refreshDashboardBtn" class="hidden" type="button">Refresh Dashboard</button>
                 <button id="logoutBtn" class="btn-secondary hidden" type="button">Sign Out</button>
@@ -99,6 +100,25 @@
                     <button type="submit">Submit Evaluation</button>
                 </form>
                 <div id="evaluationStatus" class="muted status-line"></div>
+            </div>
+
+            <div class="panel">
+                <h3>Team &amp; Organizations</h3>
+                <form id="orgForm">
+                    <input id="orgName" placeholder="New organization name" required />
+                    <button type="submit">Create Organization</button>
+                </form>
+                <form id="inviteForm" style="margin-top: 12px;">
+                    <input id="inviteEmail" type="email" placeholder="Registered user email" required />
+                    <select id="inviteRole">
+                        <option value="member">Member</option>
+                        <option value="admin">Admin</option>
+                        <option value="viewer">Viewer</option>
+                    </select>
+                    <button type="submit">Invite Member</button>
+                </form>
+                <div id="teamStatus" class="muted status-line"></div>
+                <div id="orgMembersView"></div>
             </div>
 
             <div class="panel">

@@ -36,6 +36,7 @@ export function renderAuthState(user) {
     const userBadge = document.getElementById('userBadge');
     const logoutBtn = document.getElementById('logoutBtn');
     const refreshBtn = document.getElementById('refreshDashboardBtn');
+    const orgSwitcher = document.getElementById('orgSwitcher');
 
     if (user) {
         authPanel.style.display = 'none';
@@ -43,12 +44,14 @@ export function renderAuthState(user) {
         userBadge.textContent = `Signed in as ${user.name}`;
         logoutBtn.classList.remove('hidden');
         refreshBtn.classList.remove('hidden');
+        orgSwitcher.classList.remove('hidden');
     } else {
         authPanel.style.display = 'block';
         appContent.style.display = 'none';
         userBadge.textContent = '';
         logoutBtn.classList.add('hidden');
         refreshBtn.classList.add('hidden');
+        orgSwitcher.classList.add('hidden');
     }
 }
 
@@ -122,4 +125,34 @@ export function renderDatasetsList(datasets) {
         )
         .join('');
     container.innerHTML = `<table><thead><tr><th>Name</th><th>Source</th><th>Items</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+export function renderOrganizations(orgs, activeOrgId) {
+    const switcher = document.getElementById('orgSwitcher');
+    switcher.innerHTML = orgs
+        .map((org) => `<option value="${org.id}">${org.name} (${org.role})</option>`)
+        .join('');
+    if (activeOrgId && orgs.some((org) => String(org.id) === String(activeOrgId))) {
+        switcher.value = String(activeOrgId);
+    }
+}
+
+export function renderOrgMembers(members) {
+    const container = document.getElementById('orgMembersView');
+    if (!members.length) {
+        container.innerHTML = '<div class="muted">No members found.</div>';
+        return;
+    }
+    const rows = members
+        .map(
+            (m) => `
+        <tr>
+            <td>${m.name}</td>
+            <td>${m.email}</td>
+            <td><span class="pill">${m.role}</span></td>
+        </tr>
+    `,
+        )
+        .join('');
+    container.innerHTML = `<table><thead><tr><th>Name</th><th>Email</th><th>Role</th></tr></thead><tbody>${rows}</tbody></table>`;
 }

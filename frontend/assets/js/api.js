@@ -88,14 +88,46 @@ export async function logout() {
     return { ok: response.ok };
 }
 
-export async function fetchDashboard() {
-    return authorizedFetch('/dashboard', {}, false);
+export async function fetchDashboard(orgId = null) {
+    const query = orgId ? `?organization_id=${orgId}` : '';
+    return authorizedFetch(`/dashboard${query}`, {}, false);
 }
 
-export async function createProject(name, description) {
+export async function fetchOrganizations() {
+    return authorizedFetch('/organizations', {}, false);
+}
+
+export async function createOrganization(name) {
+    return authorizedFetch('/organizations', {
+        method: 'POST',
+        body: JSON.stringify({ name }),
+    });
+}
+
+export async function fetchOrgMembers(orgId) {
+    return authorizedFetch(`/organizations/${orgId}/members`, {}, false);
+}
+
+export async function inviteOrgMember(orgId, email, role) {
+    return authorizedFetch(`/organizations/${orgId}/members`, {
+        method: 'POST',
+        body: JSON.stringify({ email, role }),
+    });
+}
+
+export async function updateOrgMemberRole(orgId, userId, role) {
+    return authorizedFetch(`/organizations/${orgId}/members/${userId}`, {
+        method: 'PUT',
+        body: JSON.stringify({ role }),
+    });
+}
+
+export async function createProject(name, description, organizationId = null) {
+    const payload = { name, description };
+    if (organizationId) payload.organization_id = Number(organizationId);
     return authorizedFetch('/projects', {
         method: 'POST',
-        body: JSON.stringify({ name, description }),
+        body: JSON.stringify(payload),
     });
 }
 

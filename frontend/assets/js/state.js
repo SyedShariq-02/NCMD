@@ -4,6 +4,7 @@ export const state = {
     currentUser: null,
     accessToken: null,
     refreshToken: null,
+    activeOrgId: null,
 };
 
 export function loadStoredSession() {

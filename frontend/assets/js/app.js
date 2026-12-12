@@ -4,6 +4,8 @@ import {
     populateProjectSelectors,
     renderAuthState,
     renderDatasetsList,
+    renderOrgMembers,
+    renderOrganizations,
     renderProjects,
     renderSummary,
     showAuthFeedback,
@@ -18,11 +20,26 @@ function requireSignedIn() {
     return true;
 }
 
+export async function loadOrganizations() {
+    if (!state.accessToken) return;
+    const { ok, data } = await api.fetchOrganizations();
+    if (!ok || !Array.isArray(data)) return;
+    if (!state.activeOrgId && data.length) {
+        state.activeOrgId = data[0].id;
+    }
+    renderOrganizations(data, state.activeOrgId);
+    if (state.activeOrgId) {
+        const membersRes = await api.fetchOrgMembers(state.activeOrgId);
+        if (membersRes.ok) renderOrgMembers(membersRes.data);
+    }
+}
+
 export async function loadDashboard() {
     if (!state.accessToken) {
         return;
     }
-    const { ok, status, data } = await api.fetchDashboard();
+    await loadOrganizations();
+    const { ok, status, data } = await api.fetchDashboard(state.activeOrgId);
     if (!ok) {
         if (status === 401) {
             clearSession();
@@ -47,6 +64,40 @@ function bindEvents() {
     document.getElementById('loginTabBtn').addEventListener('click', () => switchAuthTab('login'));
     document.getElementById('registerTabBtn').addEventListener('click', () => switchAuthTab('register'));
     document.getElementById('refreshDashboardBtn').addEventListener('click', loadDashboard);
+    document.getElementById('orgSwitcher').addEventListener('change', async (event) => {
+        state.activeOrgId = Number(event.target.value);
+        await loadDashboard();
+    });
+
+    document.getElementById('orgForm').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (!requireSignedIn()) return;
+        const name = document.getElementById('orgName').value;
+        const { ok, data } = await api.createOrganization(name);
+        if (ok) {
+            state.activeOrgId = data.id;
+            document.getElementById('orgForm').reset();
+            document.getElementById('teamStatus').textContent = `Organization "${data.name}" created.`;
+            await loadDashboard();
+        } else {
+            document.getElementById('teamStatus').textContent = api.extractErrorMessage(data, 'Could not create organization.');
+        }
+    });
+
+    document.getElementById('inviteForm').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (!requireSignedIn() || !state.activeOrgId) return;
+        const email = document.getElementById('inviteEmail').value;
+        const role = document.getElementById('inviteRole').value;
+        const { ok, data } = await api.inviteOrgMember(state.activeOrgId, email, role);
+        if (ok) {
+            document.getElementById('inviteForm').reset();
+            document.getElementById('teamStatus').textContent = `Invited ${data.email} as ${data.role}.`;
+            await loadOrganizations();
+        } else {
+            document.getElementById('teamStatus').textContent = api.extractErrorMessage(data, 'Invite failed.');
+        }
+    });
 
     document.getElementById('logoutBtn').addEventListener('click', async () => {
         await api.logout();
@@ -91,7 +142,7 @@ function bindEvents() {
         if (!requireSignedIn()) return;
         const name = document.getElementById('projectName').value;
         const description = document.getElementById('projectDescription').value;
-        const { ok, data } = await api.createProject(name, description);
+        const { ok, data } = await api.createProject(name, description, state.activeOrgId);
         if (ok) {
             document.getElementById('projectForm').reset();
             await loadDashboard();
