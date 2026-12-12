@@ -8,6 +8,7 @@ import {
     renderOrganizations,
     renderProjects,
     renderSummary,
+    renderValidationReport,
     showAuthFeedback,
     switchAuthTab,
 } from './ui.js';
@@ -170,6 +171,22 @@ function bindEvents() {
             await loadDatasets(projectId);
         } else {
             document.getElementById('uploadStatus').textContent = api.extractErrorMessage(data, 'Upload failed.');
+        }
+    });
+
+    document.getElementById('datasetsView').addEventListener('click', async (event) => {
+        const validateId = event.target.getAttribute('data-validate-ds');
+        const remediateId = event.target.getAttribute('data-remediate-ds');
+        if (validateId) {
+            const { ok, data } = await api.validateDataset(validateId);
+            if (ok) renderValidationReport(data);
+        } else if (remediateId) {
+            const { ok, data } = await api.remediateDataset(remediateId);
+            if (ok) {
+                renderValidationReport(data.validation);
+                const projectId = document.getElementById('projectSelect').value;
+                if (projectId) await loadDatasets(projectId);
+            }
         }
     });
 

@@ -117,14 +117,39 @@ export function renderDatasetsList(datasets) {
         .map(
             (dataset) => `
         <tr>
-            <td>${dataset.name}</td>
+            <td>${dataset.name} (v${dataset.version || 1})</td>
             <td>${dataset.source}</td>
             <td>${dataset.items} items</td>
+            <td><span class="pill">${dataset.validation_status || 'pending'}</span></td>
+            <td>
+                <button type="button" class="btn-secondary" data-validate-ds="${dataset.id}">Validate</button>
+                <button type="button" class="btn-secondary" data-remediate-ds="${dataset.id}">Auto-Fix</button>
+            </td>
         </tr>
     `,
         )
         .join('');
-    container.innerHTML = `<table><thead><tr><th>Name</th><th>Source</th><th>Items</th></tr></thead><tbody>${rows}</tbody></table>`;
+    container.innerHTML = `<table><thead><tr><th>Name</th><th>Source</th><th>Items</th><th>Health</th><th>Actions</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+export function renderValidationReport(report) {
+    const el = document.getElementById('validationReportView');
+    if (!report) {
+        el.innerHTML = '';
+        return;
+    }
+    const issuesHtml = (report.issues || [])
+        .map((iss) => `<li><strong>${iss.type}</strong> (${iss.severity}): ${iss.message}</li>`)
+        .join('');
+    const tipsHtml = (report.suggestions || []).map((s) => `<li>${s}</li>`).join('');
+    el.innerHTML = `
+        <div class="card">
+            <div><strong>Dataset #${report.dataset_id} Health: ${report.health_score}/100</strong> <span class="pill">${report.status}</span></div>
+            <div class="muted">Items: ${report.total_items} | Corrupt: ${report.corrupt_count} | Duplicates: ${report.duplicate_count} | Unlabeled: ${report.unlabeled_count}</div>
+            ${issuesHtml ? `<ul>${issuesHtml}</ul>` : '<div class="muted">No issues detected.</div>'}
+            ${tipsHtml ? `<div class="muted">Suggestions:</div><ul>${tipsHtml}</ul>` : ''}
+        </div>
+    `;
 }
 
 export function renderOrganizations(orgs, activeOrgId) {

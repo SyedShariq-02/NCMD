@@ -135,6 +135,21 @@ export async function fetchProjectDatasets(projectId) {
     return authorizedFetch(`/projects/${projectId}/datasets`, {}, false);
 }
 
+export async function validateDataset(datasetId) {
+    return authorizedFetch(`/datasets/${datasetId}/validate`, { method: 'POST' }, false);
+}
+
+export async function remediateDataset(datasetId) {
+    return authorizedFetch(`/datasets/${datasetId}/remediate`, {
+        method: 'POST',
+        body: JSON.stringify({
+            remove_corrupt: true,
+            remove_duplicates: true,
+            rebalance_splits: true,
+        }),
+    });
+}
+
 export async function uploadDatasetFiles(projectId, files) {
     const formData = new FormData();
     Array.from(files).forEach((file) => formData.append('files', file));
