@@ -17,22 +17,65 @@ Make AI development accessible to students, researchers, teachers, developers, a
 - One-click deployment to APIs, containers, and edge targets
 - Team collaboration, permissions, and organization management
 
+## Project Structure
+
+```text
+NCMD/
+├── backend/
+│   ├── app/
+│   │   ├── main.py                # FastAPI app factory, middleware, static assets, router mounting
+│   │   ├── core/                  # Configuration, database engine/seeding, JWT & password security
+│   │   ├── models/                # SQLModel ORM tables (users, orgs, projects, datasets, runs, models, deployments)
+│   │   ├── schemas/               # Pydantic request/response contracts
+│   │   ├── services/              # Domain business logic layer
+│   │   ├── api/v1/                # Versioned REST API routers (/api/v1/*)
+│   │   └── workers/               # AI pipeline & async background job hooks
+│   ├── tests/                     # Pytest test suite and shared fixtures
+│   └── requirements.txt
+├── frontend/
+│   ├── index.html                 # App shell entry page
+│   └── assets/
+│       ├── css/styles.css         # Theme tokens and layout styles
+│       └── js/                    # Modular ES modules (api.js, state.js, ui.js, app.js)
+├── docs/                          # Product, architecture, design, and operations specifications
+├── infra/                         # Dockerfiles and local Docker Compose topology
+├── .env.example                   # Environment variable template
+├── pytest.ini                     # Pytest configuration
+└── run.py                         # Local launcher (starts FastAPI + opens browser)
+```
+
+## Quick Start
+
+```bash
+python -m venv .venv
+# Windows PowerShell:
+.\.venv\Scripts\Activate.ps1
+pip install -r backend/requirements.txt
+python run.py
+```
+
+Run tests:
+
+```bash
+pytest -v
+```
+
 ## Documentation Suite
 
-- [PRD.md](PRD.md) - Product requirements and scope
-- [ARCHITECTURE.md](ARCHITECTURE.md) - System architecture and services
-- [API_SPEC.md](API_SPEC.md) - REST API contract
-- [DATABASE.md](DATABASE.md) - Data model and schema
-- [UI_UX.md](UI_UX.md) - Product experience and design system
-- [WORKFLOWS.md](WORKFLOWS.md) - Core user journeys and processes
-- [AI_PIPELINE.md](AI_PIPELINE.md) - Model training and lifecycle pipeline
-- [DEPLOYMENT.md](DEPLOYMENT.md) - Infrastructure and release strategy
-- [SECURITY.md](SECURITY.md) - Security controls and governance
-- [TESTING.md](TESTING.md) - QA and validation strategy
-- [ROADMAP.md](ROADMAP.md) - Product roadmap
-- [TASKS.md](TASKS.md) - Implementation backlog
-- [AI_CONTEXT.md](AI_CONTEXT.md) - AI agent context for future development
-- [WIREFRAMES.md](WIREFRAMES.md) - Low-fidelity UI layout guide
+- [docs/PRD.md](docs/PRD.md) - Product requirements and scope
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) - System architecture and services
+- [docs/API_SPEC.md](docs/API_SPEC.md) - REST API contract
+- [docs/DATABASE.md](docs/DATABASE.md) - Data model and schema
+- [docs/UI_UX.md](docs/UI_UX.md) - Product experience and design system
+- [docs/WORKFLOWS.md](docs/WORKFLOWS.md) - Core user journeys and processes
+- [docs/AI_PIPELINE.md](docs/AI_PIPELINE.md) - Model training and lifecycle pipeline
+- [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) - Infrastructure and release strategy
+- [docs/SECURITY.md](docs/SECURITY.md) - Security controls and governance
+- [docs/TESTING.md](docs/TESTING.md) - QA and validation strategy
+- [docs/ROADMAP.md](docs/ROADMAP.md) - Product roadmap
+- [docs/TASKS.md](docs/TASKS.md) - Implementation backlog
+- [docs/AI_CONTEXT.md](docs/AI_CONTEXT.md) - AI agent context for future development
+- [docs/WIREFRAMES.md](docs/WIREFRAMES.md) - Low-fidelity UI layout guide
 
 ## Product Goals
 
@@ -60,4 +103,4 @@ Make AI development accessible to students, researchers, teachers, developers, a
 
 ## Next Step
 
-Begin with [PRD.md](PRD.md) for the complete product definition, then review [ARCHITECTURE.md](ARCHITECTURE.md) and [TASKS.md](TASKS.md) for implementation planning.
+Begin with [docs/PRD.md](docs/PRD.md) for the complete product definition, then review [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/TASKS.md](docs/TASKS.md) for implementation planning.
