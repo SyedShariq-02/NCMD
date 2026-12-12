@@ -448,6 +448,37 @@ function bindEvents() {
         if (ok) await loadNotifications();
     });
 
+    document.getElementById('apiKeyForm').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const name = document.getElementById('apiKeyName').value.trim();
+        if (!name) return;
+        const { ok, data } = await api.createApiKey(name);
+        if (ok) {
+            document.getElementById('apiKeyForm').reset();
+            document.getElementById('apiKeyOutput').textContent = `Key created (save now): ${data.api_key}`;
+        } else {
+            document.getElementById('apiKeyOutput').textContent = api.extractErrorMessage(data, 'Could not create API key.');
+        }
+    });
+
+    document.getElementById('loadAdminBtn').addEventListener('click', async () => {
+        const [ov, logs] = await Promise.all([api.fetchAdminOverview(), api.fetchAdminAuditLogs()]);
+        const el = document.getElementById('adminOverviewView');
+        if (!ov.ok) {
+            el.textContent = api.extractErrorMessage(ov.data, 'Admin access required.');
+            return;
+        }
+        const auditRows = (logs.ok ? logs.data : [])
+            .map((l) => `<li>${l.action} ${l.path} (${l.status_code}) — ${l.actor_email}</li>`)
+            .join('');
+        el.innerHTML = `
+            <div class="card">
+                <div>Users: <strong>${ov.data.total_users}</strong> | Orgs: <strong>${ov.data.total_organizations}</strong> | Projects: <strong>${ov.data.total_projects}</strong> | Audits: <strong>${ov.data.total_audit_events}</strong></div>
+                <ul style="font-size:0.82rem;">${auditRows}</ul>
+            </div>
+        `;
+    });
+
     document.getElementById('inferenceForm').addEventListener('submit', async (event) => {
         event.preventDefault();
         const depId = document.getElementById('inferenceDeploymentSelect').value;

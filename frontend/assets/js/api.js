@@ -329,3 +329,15 @@ export async function fetchNotifications() {
 export async function markNotificationRead(id) {
     return authorizedFetch(`/notifications/${id}/read`, { method: 'POST' }, false);
 }
+
+export async function createApiKey(name) {
+    return authorizedFetch('/api-keys', { method: 'POST', body: JSON.stringify({ name }) });
+}
+
+export async function fetchAdminOverview() {
+    return authorizedFetch('/admin/overview', {}, false);
+}
+
+export async function fetchAdminAuditLogs() {
+    return authorizedFetch('/admin/audit-logs?limit=10', {}, false);
+}

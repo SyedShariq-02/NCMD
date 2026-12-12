@@ -262,6 +262,23 @@
             </div>
 
             <div class="panel">
+                <h3>Security, API Keys &amp; Admin Console</h3>
+                <div class="split-layout">
+                    <div>
+                        <form id="apiKeyForm">
+                            <input id="apiKeyName" placeholder="API key name (e.g. edge-camera-01)" required />
+                            <button type="submit">Generate Inference API Key</button>
+                        </form>
+                        <div id="apiKeyOutput" class="muted status-line" style="word-break:break-all;"></div>
+                    </div>
+                    <div>
+                        <button id="loadAdminBtn" class="btn-secondary" type="button">Load Admin Overview &amp; Audit Logs</button>
+                        <div id="adminOverviewView" class="status-line"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel">
                 <h3>Deployment</h3>
                 <form id="deploymentForm">
                     <select id="deploymentProjectSelect" required>
