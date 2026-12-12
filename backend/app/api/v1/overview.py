@@ -29,5 +29,10 @@ def overview() -> dict[str, object]:
 def dashboard(
     current_user: CurrentUser,
     session: SessionDep,
+    organization_id: int | None = None,
 ) -> dict[str, object]:
-    return project_service.get_dashboard_summary(session)
+    return project_service.get_dashboard_summary(
+        session,
+        organization_id=organization_id,
+        user=current_user,
+    )

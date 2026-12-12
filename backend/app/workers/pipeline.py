@@ -1,24 +1,51 @@
-"""AI pipeline stage abstractions aligned with AI_PIPELINE.md.
-
-Provides clean extension points for:
-- Data ingestion & split partitioning
-- Dataset validation (missing labels, duplicates, corrupt files, class balance)
-- Annotation & auto-labeling (SAM / GroundingDINO)
-- Model training execution (PyTorch, Ultralytics, ONNX, etc.)
-- Artifact export (PyTorch, ONNX, TensorRT, TFLite, CoreML, OpenVINO)
-"""
+"""AI pipeline validation and training specification primitives aligned with docs/AI_PIPELINE.md."""
 
 from __future__ import annotations
 
+import io
+from collections import Counter
 from dataclasses import dataclass, field
+from typing import Any
+
+from PIL import Image, UnidentifiedImageError
+
+from app.models.dataset import Annotation, DatasetItem
+from app.services.storage_service import storage
 
 
 @dataclass
 class ValidationReport:
     dataset_id: int
     total_items: int
-    issues: list[str] = field(default_factory=list)
+    status: str = "passed"
+    health_score: int = 100
+    corrupt_item_ids: list[int] = field(default_factory=list)
+    duplicate_item_ids: list[int] = field(default_factory=list)
+    unlabeled_item_ids: list[int] = field(default_factory=list)
+    dimension_warning_ids: list[int] = field(default_factory=list)
+    class_distribution: dict[str, int] = field(default_factory=dict)
+    issues: list[dict[str, Any]] = field(default_factory=list)
+    suggestions: list[str] = field(default_factory=list)
     passed: bool = True
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "dataset_id": self.dataset_id,
+            "status": self.status,
+            "passed": self.passed,
+            "health_score": self.health_score,
+            "total_items": self.total_items,
+            "corrupt_count": len(self.corrupt_item_ids),
+            "duplicate_count": len(self.duplicate_item_ids),
+            "unlabeled_count": len(self.unlabeled_item_ids),
+            "corrupt_item_ids": self.corrupt_item_ids,
+            "duplicate_item_ids": self.duplicate_item_ids,
+            "unlabeled_item_ids": self.unlabeled_item_ids,
+            "dimension_warning_ids": self.dimension_warning_ids,
+            "class_distribution": self.class_distribution,
+            "issues": self.issues,
+            "suggestions": self.suggestions,
+        }
 
 
 @dataclass
@@ -33,7 +60,149 @@ class TrainingJobSpec:
     mixed_precision: bool = True
 
 
+def _is_valid_image_bytes(raw: bytes) -> tuple[bool, int | None, int | None]:
+    try:
+        with Image.open(io.BytesIO(raw)) as img:
+            img.verify()
+        with Image.open(io.BytesIO(raw)) as img2:
+            return True, int(img2.width), int(img2.height)
+    except (UnidentifiedImageError, OSError, ValueError):
+        return False, None, None
+
+
+def run_dataset_integrity_checks(
+    dataset_id: int,
+    items: list[DatasetItem],
+    annotations: list[Annotation],
+) -> ValidationReport:
+    report = ValidationReport(dataset_id=dataset_id, total_items=len(items))
+    if not items:
+        report.status = "warning"
+        report.passed = False
+        report.health_score = 40
+        report.issues.append({"type": "empty_dataset", "severity": "warning", "message": "Dataset has no items yet."})
+        report.suggestions.append("Upload images or import a ZIP archive to populate this dataset.")
+        return report
+
+    ann_by_item: dict[int, list[Annotation]] = {}
+    for ann in annotations:
+        if ann.item_id is not None:
+            ann_by_item.setdefault(ann.item_id, []).append(ann)
+
+    seen_hashes: dict[str, int] = {}
+    class_counts: Counter[str] = Counter()
+
+    for item in items:
+        item_id = int(item.id or 0)
+        # 1. File integrity check
+        if item.storage_uri:
+            try:
+                raw = storage.read_bytes(item.storage_uri)
+                ok, width, height = _is_valid_image_bytes(raw)
+                if not ok:
+                    report.corrupt_item_ids.append(item_id)
+                elif width and height:
+                    if min(width, height) < 16 or max(width, height) / max(min(width, height), 1) > 8:
+                        report.dimension_warning_ids.append(item_id)
+            except OSError:
+                report.corrupt_item_ids.append(item_id)
+
+        # 2. Duplicate detection via SHA-256
+        if item.sha256:
+            if item.sha256 in seen_hashes:
+                report.duplicate_item_ids.append(item_id)
+            else:
+                seen_hashes[item.sha256] = item_id
+
+        # 3. Label presence & class balance
+        item_anns = ann_by_item.get(item_id, [])
+        if item_anns:
+            for ann in item_anns:
+                class_counts[ann.label] += 1
+        elif item.label_hint:
+            class_counts[item.label_hint] += 1
+        else:
+            report.unlabeled_item_ids.append(item_id)
+
+    report.class_distribution = dict(class_counts)
+    penalty = 0
+
+    if report.corrupt_item_ids:
+        penalty += min(45, len(report.corrupt_item_ids) * 15)
+        report.issues.append(
+            {
+                "type": "corrupt_images",
+                "severity": "error",
+                "count": len(report.corrupt_item_ids),
+                "message": f"{len(report.corrupt_item_ids)} corrupt or unreadable image file(s) found.",
+            }
+        )
+        report.suggestions.append("Run remediation with remove_corrupt=true to quarantine unreadable files.")
+
+    if report.duplicate_item_ids:
+        penalty += min(25, len(report.duplicate_item_ids) * 8)
+        report.issues.append(
+            {
+                "type": "duplicate_files",
+                "severity": "warning",
+                "count": len(report.duplicate_item_ids),
+                "message": f"{len(report.duplicate_item_ids)} exact duplicate file(s) detected by SHA-256.",
+            }
+        )
+        report.suggestions.append("Run remediation with remove_duplicates=true to avoid data leakage across splits.")
+
+    if report.unlabeled_item_ids:
+        penalty += min(20, int(20 * len(report.unlabeled_item_ids) / len(items)))
+        report.issues.append(
+            {
+                "type": "missing_labels",
+                "severity": "warning",
+                "count": len(report.unlabeled_item_ids),
+                "message": f"{len(report.unlabeled_item_ids)} item(s) have no label or annotation yet.",
+            }
+        )
+        report.suggestions.append("Annotate missing items or run Auto-Label before starting training.")
+
+    if report.dimension_warning_ids:
+        penalty += 5
+        report.issues.append(
+            {
+                "type": "dimension_anomaly",
+                "severity": "warning",
+                "count": len(report.dimension_warning_ids),
+                "message": f"{len(report.dimension_warning_ids)} image(s) have extreme aspect ratios or tiny dimensions.",
+            }
+        )
+        report.suggestions.append("Apply resize preprocessing in the Augmentation pipeline.")
+
+    if len(class_counts) >= 2:
+        max_c = max(class_counts.values())
+        min_c = min(class_counts.values())
+        if max_c >= 3 * max(min_c, 1):
+            penalty += 10
+            report.issues.append(
+                {
+                    "type": "class_imbalance",
+                    "severity": "warning",
+                    "message": f"Class imbalance detected (max={max_c}, min={min_c}).",
+                }
+            )
+            report.suggestions.append("Use augmentation on minority classes or collect more balanced samples.")
+
+    report.health_score = max(0, 100 - penalty)
+    if report.corrupt_item_ids:
+        report.status = "failed"
+        report.passed = False
+    elif report.issues:
+        report.status = "warning"
+        report.passed = True
+    else:
+        report.status = "passed"
+        report.passed = True
+    return report
+
+
 def validate_dataset_stub(dataset_id: int, item_count: int) -> ValidationReport:
-    """Placeholder validator ready to be backed by OpenCV/Pillow integrity checks."""
-    issues = [] if item_count > 0 else ["Dataset has no items yet."]
+    """Backward-compatible helper returning a minimal report when no items are loaded."""
+    issues = [] if item_count > 0 else [{"type": "empty_dataset", "severity": "warning", "message": "Dataset has no items yet."}]
     return ValidationReport(dataset_id=dataset_id, total_items=item_count, issues=issues, passed=not issues)

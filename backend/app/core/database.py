@@ -30,14 +30,23 @@ def create_db_and_seed() -> None:
     from app.core.security import get_password_hash
     from app.models import (  # noqa: F401
         Annotation,
+        ApiKey,
+        AuditLog,
         Dataset,
         DatasetItem,
+        DatasetValidationRecord,
         Deployment,
         Evaluation,
+        LabelSchema,
+        Notification,
         Organization,
         OrganizationMember,
         Project,
+        RefreshToken,
         RegisteredModel,
+        RevokedAccessToken,
+        RunMetric,
+        TrainingLog,
         TrainingRun,
         User,
     )
@@ -51,12 +60,14 @@ def create_db_and_seed() -> None:
                 email="demo@visionstudio.ai",
                 name="Demo User",
                 hashed_password=get_password_hash("password123"),
+                is_admin=True,
             )
             session.add(demo_user)
             session.commit()
             session.refresh(demo_user)
 
-        if not session.exec(select(Organization)).first():
+        default_org = session.exec(select(Organization)).first()
+        if not default_org:
             default_org = Organization(
                 name="Vision Studio Workspace",
                 slug="vision-studio",
@@ -77,6 +88,7 @@ def create_db_and_seed() -> None:
 
         if not session.exec(select(Project)).first():
             project = Project(
+                organization_id=default_org.id,
                 name="Defect Inspection",
                 description="Manufacturing quality control project",
             )
