@@ -11,7 +11,7 @@ from pydantic import BaseModel
 from app.api.deps import CurrentUser, PaginationDep, SessionDep
 from app.models.dataset import Dataset, DatasetItem
 from app.schemas.dataset import DatasetCreate
-from app.services import dataset_service
+from app.services import dataset_service, validation_service
 from app.services.storage_service import storage
 
 router = APIRouter(tags=["datasets"])
@@ -24,6 +24,12 @@ class SplitConfigPayload(BaseModel):
 
 class SnapshotPayload(BaseModel):
     name: Optional[str] = None
+
+
+class RemediatePayload(BaseModel):
+    remove_corrupt: bool = True
+    remove_duplicates: bool = True
+    rebalance_splits: bool = False
 
 
 @router.get("/projects/{project_id}/datasets", response_model=list[Dataset])
@@ -143,4 +149,38 @@ def update_dataset_splits(
         dataset_id,
         train_ratio=payload.train_ratio,
         val_ratio=payload.val_ratio,
+    )
+
+
+@router.post("/datasets/{dataset_id}/validate")
+def trigger_dataset_validation(
+    dataset_id: int,
+    current_user: CurrentUser,
+    session: SessionDep,
+) -> dict[str, object]:
+    return validation_service.run_dataset_validation(session, dataset_id)
+
+
+@router.get("/datasets/{dataset_id}/validation")
+def get_dataset_validation(
+    dataset_id: int,
+    current_user: CurrentUser,
+    session: SessionDep,
+) -> dict[str, object]:
+    return validation_service.get_latest_validation(session, dataset_id)
+
+
+@router.post("/datasets/{dataset_id}/remediate")
+def remediate_dataset(
+    dataset_id: int,
+    payload: RemediatePayload,
+    current_user: CurrentUser,
+    session: SessionDep,
+) -> dict[str, object]:
+    return validation_service.remediate_dataset(
+        session,
+        dataset_id,
+        remove_corrupt=payload.remove_corrupt,
+        remove_duplicates=payload.remove_duplicates,
+        rebalance=payload.rebalance_splits,
     )

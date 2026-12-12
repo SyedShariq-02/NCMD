@@ -32,6 +32,7 @@ def create_db_and_seed() -> None:
         Annotation,
         Dataset,
         DatasetItem,
+        DatasetValidationRecord,
         Deployment,
         Evaluation,
         Organization,

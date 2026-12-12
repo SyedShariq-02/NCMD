@@ -52,3 +52,16 @@ class Annotation(SQLModel, table=True):
     coordinates_json: str = Field(default="{}")
     created_by: Optional[int] = Field(default=None, foreign_key="user.id")
     created_at: datetime = Field(default_factory=_utc_now)
+
+
+class DatasetValidationRecord(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    dataset_id: int = Field(foreign_key="dataset.id", index=True)
+    status: str = Field(default="passed")
+    health_score: int = Field(default=100)
+    total_items: int = Field(default=0)
+    corrupt_count: int = Field(default=0)
+    duplicate_count: int = Field(default=0)
+    unlabeled_count: int = Field(default=0)
+    report_json: str = Field(default="{}")
+    created_at: datetime = Field(default_factory=_utc_now)
