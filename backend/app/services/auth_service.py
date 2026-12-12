@@ -53,6 +53,9 @@ def register_user(session: Session, payload: RegisterPayload) -> User:
     session.add(user)
     session.commit()
     session.refresh(user)
+    from app.services.organization_service import ensure_personal_organization
+
+    ensure_personal_organization(session, user)
     return user
 
 

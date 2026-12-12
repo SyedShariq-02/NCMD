@@ -4,11 +4,21 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 
-from app.api.v1 import auth, datasets, deployments, evaluation, overview, projects, training
+from app.api.v1 import (
+    auth,
+    datasets,
+    deployments,
+    evaluation,
+    organizations,
+    overview,
+    projects,
+    training,
+)
 
 api_router = APIRouter()
 api_router.include_router(overview.router)
 api_router.include_router(auth.router)
+api_router.include_router(organizations.router)
 api_router.include_router(projects.router)
 api_router.include_router(datasets.router)
 api_router.include_router(training.router)

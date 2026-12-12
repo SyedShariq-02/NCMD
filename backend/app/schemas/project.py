@@ -10,6 +10,7 @@ from pydantic import BaseModel
 class ProjectCreate(BaseModel):
     name: str
     description: Optional[str] = ""
+    organization_id: Optional[int] = None
 
 
 class ProjectUpdate(BaseModel):

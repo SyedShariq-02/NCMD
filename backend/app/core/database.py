@@ -58,7 +58,8 @@ def create_db_and_seed() -> None:
             session.commit()
             session.refresh(demo_user)
 
-        if not session.exec(select(Organization)).first():
+        default_org = session.exec(select(Organization)).first()
+        if not default_org:
             default_org = Organization(
                 name="Vision Studio Workspace",
                 slug="vision-studio",
@@ -79,6 +80,7 @@ def create_db_and_seed() -> None:
 
         if not session.exec(select(Project)).first():
             project = Project(
+                organization_id=default_org.id,
                 name="Defect Inspection",
                 description="Manufacturing quality control project",
             )

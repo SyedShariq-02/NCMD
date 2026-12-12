@@ -9,7 +9,9 @@ from app.core.database import serialize_model
 from app.models.dataset import Dataset
 from app.models.project import Project
 from app.models.training import TrainingRun
+from app.models.user import User
 from app.schemas.project import ProjectCreate, ProjectUpdate
+from app.services.organization_service import ensure_personal_organization, require_org_role
 
 
 def get_project_or_404(session: Session, project_id: int) -> Project:
@@ -19,12 +21,37 @@ def get_project_or_404(session: Session, project_id: int) -> Project:
     return project
 
 
-def list_projects(session: Session, limit: int = 50, offset: int = 0) -> list[Project]:
-    return list(session.exec(select(Project).offset(offset).limit(limit)).all())
+def list_projects(
+    session: Session,
+    limit: int = 50,
+    offset: int = 0,
+    organization_id: int | None = None,
+    user: User | None = None,
+) -> list[Project]:
+    stmt = select(Project)
+    if organization_id is not None:
+        if user is not None:
+            require_org_role(session, organization_id, user, min_role="viewer")
+        stmt = stmt.where(Project.organization_id == organization_id)
+    return list(session.exec(stmt.offset(offset).limit(limit)).all())
 
 
-def create_project(session: Session, payload: ProjectCreate) -> Project:
-    project = Project(name=payload.name, description=payload.description or "")
+def create_project(
+    session: Session,
+    payload: ProjectCreate,
+    user: User | None = None,
+) -> Project:
+    org_id = payload.organization_id
+    if org_id is not None and user is not None:
+        require_org_role(session, org_id, user, min_role="member")
+    elif org_id is None and user is not None:
+        org_id = ensure_personal_organization(session, user).id
+
+    project = Project(
+        organization_id=org_id,
+        name=payload.name,
+        description=payload.description or "",
+    )
     session.add(project)
     session.commit()
     session.refresh(project)
@@ -51,15 +78,41 @@ def delete_project(session: Session, project_id: int) -> None:
     session.commit()
 
 
-def get_dashboard_summary(session: Session) -> dict[str, object]:
-    projects = list(session.exec(select(Project)).all())
+def get_dashboard_summary(
+    session: Session,
+    organization_id: int | None = None,
+    user: User | None = None,
+) -> dict[str, object]:
+    stmt = select(Project)
+    if organization_id is not None:
+        if user is not None:
+            require_org_role(session, organization_id, user, min_role="viewer")
+        stmt = stmt.where(Project.organization_id == organization_id)
+
+    projects = list(session.exec(stmt).all())
+    project_ids = [p.id for p in projects if p.id is not None]
     recent_projects = [serialize_model(project) for project in projects]
     total_projects = len(recent_projects)
-    all_training_runs = session.exec(select(TrainingRun)).all()
+
+    if organization_id is not None:
+        all_training_runs = (
+            list(session.exec(select(TrainingRun).where(TrainingRun.project_id.in_(project_ids))).all())
+            if project_ids
+            else []
+        )
+        datasets_count = (
+            len(session.exec(select(Dataset).where(Dataset.project_id.in_(project_ids))).all())
+            if project_ids
+            else 0
+        )
+    else:
+        all_training_runs = list(session.exec(select(TrainingRun)).all())
+        datasets_count = len(session.exec(select(Dataset)).all())
+
     active_training_runs = [
         run for run in all_training_runs if run.status in {"queued", "running"}
     ]
-    storage_used_gb = round(len(session.exec(select(Dataset)).all()) * 0.1, 1)
+    storage_used_gb = round(datasets_count * 0.1, 1)
     return {
         "total_projects": total_projects,
         "active_training_runs": len(active_training_runs),
