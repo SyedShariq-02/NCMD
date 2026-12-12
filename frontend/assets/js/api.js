@@ -226,6 +226,11 @@ export async function uploadDatasetFiles(projectId, files) {
     );
 }
 
+export async function fetchModelZoo(task = '') {
+    const qs = task ? `?task=${encodeURIComponent(task)}` : '';
+    return authorizedFetch(`/model-zoo${qs}`, {}, false);
+}
+
 export async function createTrainingRun(projectId, payload) {
     return authorizedFetch(`/projects/${projectId}/training-runs`, {
         method: 'POST',

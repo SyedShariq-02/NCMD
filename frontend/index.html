@@ -47,6 +47,50 @@
         <div id="appContent" style="display:none;">
             <div class="cards" id="summaryCards"></div>
 
+            <div class="panel" id="projectWizardPanel">
+                <h3>Guided Project Wizard &amp; Model Zoo</h3>
+                <div class="tab-bar">
+                    <span id="wizardPill1" class="tab-btn active">1. Project</span>
+                    <span id="wizardPill2" class="tab-btn">2. Task</span>
+                    <span id="wizardPill3" class="tab-btn">3. Model &amp; Preset</span>
+                    <span id="wizardPill4" class="tab-btn">4. Review &amp; Launch</span>
+                </div>
+                <div id="wizardStep1">
+                    <div style="display:grid;gap:10px;max-width:420px;">
+                        <input id="wizardProjectName" placeholder="Project name (e.g. PCB Defect Detector)" />
+                        <textarea id="wizardProjectDesc" placeholder="What should this model recognize?"></textarea>
+                    </div>
+                </div>
+                <div id="wizardStep2" class="hidden">
+                    <select id="wizardTask">
+                        <option value="classification">Image Classification</option>
+                        <option value="detection">Object Detection</option>
+                        <option value="segmentation">Segmentation</option>
+                        <option value="multimodal">Multimodal / Zero-Shot</option>
+                    </select>
+                </div>
+                <div id="wizardStep3" class="hidden">
+                    <div style="display:grid;gap:10px;max-width:480px;">
+                        <select id="wizardModelSelect"></select>
+                        <select id="wizardPreset">
+                            <option value="basic">Basic Preset (Fast)</option>
+                            <option value="advanced">Advanced Preset (Balanced)</option>
+                            <option value="expert">Expert Preset (Full Fine-Tune)</option>
+                        </select>
+                        <div id="wizardPresetDetails" class="muted"></div>
+                    </div>
+                </div>
+                <div id="wizardStep4" class="hidden">
+                    <div id="wizardReview"></div>
+                </div>
+                <div class="toolbar" style="margin-top:14px;">
+                    <button id="wizardPrevBtn" class="btn-secondary hidden" type="button">Back</button>
+                    <button id="wizardNextBtn" type="button">Next Step</button>
+                    <button id="wizardLaunchBtn" class="hidden" type="button">Create &amp; Launch Run</button>
+                </div>
+                <div id="wizardStatus" class="muted status-line"></div>
+            </div>
+
             <div class="panel">
                 <h3>Create Project</h3>
                 <form id="projectForm">

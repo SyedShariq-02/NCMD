@@ -2,6 +2,7 @@ import * as api from './api.js';
 import { initAnnotator, openAnnotator } from './annotator.js';
 import { getActiveDatasetId, initExplorer, loadExplorer, setOnSelectItem } from './explorer.js';
 import { clearSession, loadStoredSession, setSession, state } from './state.js';
+import { initWizard, loadModelZoo, setOnWizardComplete } from './wizard.js';
 import {
     populateProjectSelectors,
     renderAuthState,
@@ -42,6 +43,7 @@ export async function loadDashboard() {
         return;
     }
     await loadOrganizations();
+    await loadModelZoo();
     const { ok, status, data } = await api.fetchDashboard(state.activeOrgId);
     if (!ok) {
         if (status === 401) {
@@ -287,7 +289,9 @@ const restoredUser = loadStoredSession();
 renderAuthState(restoredUser);
 initExplorer();
 initAnnotator();
+initWizard();
 setOnSelectItem((datasetId, item) => openAnnotator(datasetId, item));
+setOnWizardComplete(() => loadDashboard());
 bindEvents();
 if (restoredUser) {
     loadDashboard();
