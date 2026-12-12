@@ -183,6 +183,23 @@
                     <button type="submit">Start Training</button>
                 </form>
                 <div id="trainingStatus" class="muted status-line"></div>
+
+                <div style="margin-top:16px;border-top:1px solid rgba(255,255,255,0.08);padding-top:14px;">
+                    <h4>Live Experiment Monitor &amp; Logs</h4>
+                    <div class="toolbar">
+                        <select id="monitorRunSelect"><option value="">Select training run</option></select>
+                        <button id="refreshMonitorBtn" class="btn-secondary" type="button">Refresh Telemetry</button>
+                        <button id="runControl_pause" class="btn-secondary" type="button">Pause</button>
+                        <button id="runControl_resume" class="btn-secondary" type="button">Resume</button>
+                        <button id="runControl_stop" class="btn-secondary" type="button">Stop</button>
+                    </div>
+                    <div id="monitorStatus" class="muted"></div>
+                    <div class="cards" style="margin-top:10px;">
+                        <div class="card" id="lossChartContainer"></div>
+                        <div class="card" id="accChartContainer"></div>
+                    </div>
+                    <pre id="trainingLogTerminal" style="background:#08101e;padding:12px;border-radius:10px;max-height:180px;overflow:auto;font-size:0.82rem;"></pre>
+                </div>
             </div>
 
             <div class="panel">

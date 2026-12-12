@@ -2,6 +2,7 @@ import * as api from './api.js';
 import { initAnnotator, openAnnotator } from './annotator.js';
 import { getActiveDatasetId, initExplorer, loadExplorer, setOnSelectItem } from './explorer.js';
 import { clearSession, loadStoredSession, setSession, state } from './state.js';
+import { initTrainingMonitor, refreshTrainingMonitor } from './training_monitor.js';
 import { initWizard, loadModelZoo, setOnWizardComplete } from './wizard.js';
 import {
     populateProjectSelectors,
@@ -56,6 +57,7 @@ export async function loadDashboard() {
     renderSummary(data);
     renderProjects(data.recent_projects);
     populateProjectSelectors(data.recent_projects);
+    await refreshTrainingMonitor();
 }
 
 async function loadDatasets(projectId) {
@@ -290,6 +292,7 @@ renderAuthState(restoredUser);
 initExplorer();
 initAnnotator();
 initWizard();
+initTrainingMonitor();
 setOnSelectItem((datasetId, item) => openAnnotator(datasetId, item));
 setOnWizardComplete(() => loadDashboard());
 bindEvents();

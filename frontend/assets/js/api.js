@@ -238,6 +238,22 @@ export async function createTrainingRun(projectId, payload) {
     });
 }
 
+export async function fetchTrainingRuns() {
+    return authorizedFetch('/trainings', {}, false);
+}
+
+export async function fetchTrainingMetrics(runId) {
+    return authorizedFetch(`/trainings/${runId}/metrics`, {}, false);
+}
+
+export async function fetchTrainingLogs(runId) {
+    return authorizedFetch(`/trainings/${runId}/logs`, {}, false);
+}
+
+export async function controlTrainingRun(runId, action) {
+    return authorizedFetch(`/trainings/${runId}/${action}`, { method: 'POST' }, false);
+}
+
 export async function submitEvaluation(projectId, payload) {
     return authorizedFetch(`/projects/${projectId}/evaluation`, {
         method: 'POST',
