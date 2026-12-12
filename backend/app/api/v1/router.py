@@ -6,6 +6,7 @@ from fastapi import APIRouter
 
 from app.api.v1 import (
     annotations,
+    assistant,
     auth,
     datasets,
     deployments,
@@ -28,3 +29,4 @@ api_router.include_router(model_zoo.router)
 api_router.include_router(training.router)
 api_router.include_router(evaluation.router)
 api_router.include_router(deployments.router)
+api_router.include_router(assistant.router)
