@@ -7,6 +7,10 @@ def test_frontend_static_assets_are_served(client):
     assert js.status_code == 200
     assert "loadDashboard" in js.text
 
+    for asset in ("/assets/js/explorer.js", "/assets/js/annotator.js"):
+        res = client.get(asset)
+        assert res.status_code == 200
+
 
 def test_overview_and_user_profile_endpoints(client, auth_headers):
     overview = client.get("/api/v1/overview")

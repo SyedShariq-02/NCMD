@@ -1,4 +1,6 @@
 import * as api from './api.js';
+import { initAnnotator, openAnnotator } from './annotator.js';
+import { getActiveDatasetId, initExplorer, loadExplorer, setOnSelectItem } from './explorer.js';
 import { clearSession, loadStoredSession, setSession, state } from './state.js';
 import {
     populateProjectSelectors,
@@ -175,9 +177,12 @@ function bindEvents() {
     });
 
     document.getElementById('datasetsView').addEventListener('click', async (event) => {
+        const exploreId = event.target.getAttribute('data-explore-ds');
         const validateId = event.target.getAttribute('data-validate-ds');
         const remediateId = event.target.getAttribute('data-remediate-ds');
-        if (validateId) {
+        if (exploreId) {
+            await loadExplorer(Number(exploreId));
+        } else if (validateId) {
             const { ok, data } = await api.validateDataset(validateId);
             if (ok) renderValidationReport(data);
         } else if (remediateId) {
@@ -187,6 +192,17 @@ function bindEvents() {
                 const projectId = document.getElementById('projectSelect').value;
                 if (projectId) await loadDatasets(projectId);
             }
+        }
+    });
+
+    document.getElementById('autoLabelDatasetBtn').addEventListener('click', async () => {
+        const dsId = getActiveDatasetId();
+        if (!dsId) return;
+        const label = document.getElementById('annotationLabelInput').value.trim() || 'object';
+        const { ok, data } = await api.autoLabelDataset(dsId, label);
+        if (ok) {
+            document.getElementById('annotationStatus').textContent = `Auto-labeled ${data.created_count} item(s).`;
+            await loadExplorer(dsId);
         }
     });
 
@@ -246,6 +262,9 @@ function bindEvents() {
 
 const restoredUser = loadStoredSession();
 renderAuthState(restoredUser);
+initExplorer();
+initAnnotator();
+setOnSelectItem((datasetId, item) => openAnnotator(datasetId, item));
 bindEvents();
 if (restoredUser) {
     loadDashboard();
