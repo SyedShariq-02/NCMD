@@ -289,3 +289,28 @@ export async function createDeployment(projectId, payload) {
         body: JSON.stringify(payload),
     });
 }
+
+export async function fetchDeployments() {
+    return authorizedFetch('/deployments', {}, false);
+}
+
+export async function scaleDeployment(deploymentId, replicas) {
+    return authorizedFetch(`/deployments/${deploymentId}/scale`, {
+        method: 'POST',
+        body: JSON.stringify({ replicas }),
+    });
+}
+
+export async function rollbackDeployment(deploymentId) {
+    return authorizedFetch(`/deployments/${deploymentId}/rollback`, {
+        method: 'POST',
+        body: JSON.stringify({}),
+    });
+}
+
+export async function runLiveInference(deploymentId, file) {
+    const formData = new FormData();
+    formData.append('deployment_id', String(deploymentId));
+    formData.append('file', file);
+    return authorizedFetch('/inference', { method: 'POST', body: formData }, false);
+}

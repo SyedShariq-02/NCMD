@@ -62,6 +62,38 @@ async function loadModelRegistry() {
     el.innerHTML = `<h4>Model Registry</h4><table><thead><tr><th>Model</th><th>Version</th><th>Framework</th><th>Status</th><th>Action</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
+async function loadDeploymentsConsole() {
+    const { ok, data } = await api.fetchDeployments();
+    const tableEl = document.getElementById('deploymentsTableView');
+    const selectEl = document.getElementById('inferenceDeploymentSelect');
+    if (!ok || !Array.isArray(data) || !data.length) {
+        tableEl.innerHTML = '<div class="muted">No active deployments yet.</div>';
+        return;
+    }
+    selectEl.innerHTML =
+        '<option value="">Select deployment</option>' +
+        data.map((d) => `<option value="${d.id}">#${d.id} ${d.name} (${d.environment} v${d.version})</option>`).join('');
+    const rows = data
+        .map(
+            (d) => `
+        <tr>
+            <td>#${d.id} ${d.name}</td>
+            <td>${d.environment}</td>
+            <td>v${d.version}</td>
+            <td>${d.replicas}x</td>
+            <td>${d.request_count} req · ${d.avg_latency_ms}ms</td>
+            <td><span class="pill">${d.status}</span></td>
+            <td>
+                <button type="button" class="btn-secondary" data-scale-dep="${d.id}" data-next-replicas="${d.replicas + 1}">Scale +1</button>
+                <button type="button" class="btn-secondary" data-rollback-dep="${d.id}">Rollback</button>
+            </td>
+        </tr>
+    `,
+        )
+        .join('');
+    tableEl.innerHTML = `<table><thead><tr><th>Name</th><th>Env</th><th>Version</th><th>Replicas</th><th>Traffic</th><th>Status</th><th>Actions</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
 export async function loadDashboard() {
     if (!state.accessToken) {
         return;
@@ -82,6 +114,7 @@ export async function loadDashboard() {
     populateProjectSelectors(data.recent_projects);
     await refreshTrainingMonitor();
     await loadModelRegistry();
+    await loadDeploymentsConsole();
 }
 
 async function loadDatasets(projectId) {
@@ -356,6 +389,44 @@ function bindEvents() {
         document.getElementById('deploymentStatus').textContent = ok
             ? `Deployment ${data.name} is ${data.status}.`
             : api.extractErrorMessage(data, 'Deployment failed.');
+        if (ok) await loadDeploymentsConsole();
+    });
+
+    document.getElementById('deploymentsTableView').addEventListener('click', async (event) => {
+        const scaleId = event.target.getAttribute('data-scale-dep');
+        const rollbackId = event.target.getAttribute('data-rollback-dep');
+        if (scaleId) {
+            const replicas = Number(event.target.getAttribute('data-next-replicas') || 2);
+            const { ok } = await api.scaleDeployment(scaleId, replicas);
+            if (ok) await loadDeploymentsConsole();
+        } else if (rollbackId) {
+            const { ok } = await api.rollbackDeployment(rollbackId);
+            if (ok) await loadDeploymentsConsole();
+        }
+    });
+
+    document.getElementById('inferenceForm').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const depId = document.getElementById('inferenceDeploymentSelect').value;
+        const file = document.getElementById('inferenceImageInput').files[0];
+        if (!depId || !file) return;
+        const { ok, data } = await api.runLiveInference(depId, file);
+        const out = document.getElementById('inferenceResultView');
+        if (ok) {
+            const scoresHtml = Object.entries(data.scores || {})
+                .map(([lbl, sc]) => `<div>${lbl}: <strong>${(sc * 100).toFixed(1)}%</strong></div>`)
+                .join('');
+            out.innerHTML = `
+                <div class="card">
+                    <div>Prediction: <span class="pill">${data.predicted_label}</span> (${(data.confidence * 100).toFixed(1)}%)</div>
+                    <div class="muted">Latency: ${data.latency_ms}ms · Deployment: ${data.deployment_name} (${data.environment})</div>
+                    <div style="margin-top:8px;">${scoresHtml}</div>
+                </div>
+            `;
+            await loadDeploymentsConsole();
+        } else {
+            out.textContent = api.extractErrorMessage(data, 'Inference failed.');
+        }
     });
 }
 

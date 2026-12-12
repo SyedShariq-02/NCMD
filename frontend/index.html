@@ -252,6 +252,19 @@
                     <button type="submit">Deploy</button>
                 </form>
                 <div id="deploymentStatus" class="muted status-line"></div>
+                <div id="deploymentsTableView" class="status-line"></div>
+
+                <div style="margin-top:16px;border-top:1px solid rgba(255,255,255,0.08);padding-top:14px;">
+                    <h4>Live Inference Playground</h4>
+                    <form id="inferenceForm">
+                        <select id="inferenceDeploymentSelect" required>
+                            <option value="">Select deployment</option>
+                        </select>
+                        <input id="inferenceImageInput" type="file" accept="image/*" required />
+                        <button type="submit">Run Prediction</button>
+                    </form>
+                    <div id="inferenceResultView" class="status-line"></div>
+                </div>
             </div>
         </div>
     </div>
